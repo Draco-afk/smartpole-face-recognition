@@ -52,6 +52,15 @@ npm run dev
 การแจ้งเตือนใหม่จะแสดงเป็นแถบด้านบนของทุกหน้าพร้อมเสียง โดยใช้สีแดงสำหรับ Blacklist และสีทองสำหรับ VIP
 ทุกการแจ้งเตือนเก็บภาพไว้ 2 ภาพ คือภาพใบหน้าที่กล้องจับได้ และภาพเต็มจากกล้องขณะตรวจพบ กด "ดูภาพเหตุการณ์" เพื่อเทียบกับรูปที่ลงทะเบียนไว้
 
+## ระบบ AI จริง (`backend/ai_pipeline.py`)
+
+โปรแกรมนี้ใช้แทนตัวจำลองสำหรับกล้อง 1 ตัว ทำงานครบเส้นทาง: YOLO ตรวจจับใบหน้า (`models/face_yolov8n.pt` ที่เทรนเอง) → ByteTrack ติดตาม → นับคนเมื่อข้ามเส้นเสมือน → ArcFace (MobileFaceNet `models/arcface_w600k_mbf.onnx`) สกัดเวกเตอร์ → ส่งให้ Backend เทียบ Cosine Similarity และส่งภาพสดขึ้นเว็บ รวมถึงสร้างเวกเตอร์ให้บุคคลที่อัปโหลดรูปในเมนู "รายชื่อเฝ้าระวัง" อัตโนมัติ
+
+- รันกับเว็บแคม: ดับเบิลคลิก `run_ai_webcam.bat` (ต้องเปิด `start.bat` ก่อน)
+- รันกับกล้อง IP: `python ai_pipeline.py --source rtsp://user:pass@IP:554/stream2 --camera 1 --direction in`
+- ต้องใช้ Python ที่มี `torch`, `ultralytics`, `onnxruntime` (ติดตั้งไว้ที่ `C:/Users/user/smartpole-train/.venv`)
+- ไฟล์ `arcface_w600k_mbf.onnx` ไม่ได้อยู่ใน Git ดาวน์โหลดจากชุด `buffalo_sc` ของ InsightFace (ใช้เพื่อการวิจัยและการศึกษา)
+
 ## เชื่อมต่อกับระบบ AI จริง
 
 ระบบ AI (YOLO + ByteTrack + โมเดล Embedding) ส่งข้อมูลเข้ามาทาง API โดยใส่ header `X-API-Key` และใช้ `backend/pipeline_client.py` ได้เลย
