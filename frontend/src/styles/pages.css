@@ -107,6 +107,29 @@ button.feed-box:hover { outline: 3px solid var(--signal); outline-offset: 0; }
 .person-form { display: grid; grid-template-columns: 150px 1fr; gap: 20px; }
 .person-fields { display: grid; gap: 14px; align-content: start; }
 .photo-pick { display: grid; justify-items: center; gap: 8px; align-content: start; text-align: center; }
+.photo-pick .btn { width: 100%; text-align: center; }
+.scan-ok { color: var(--go); font-weight: 600; }
+.consent { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 2px solid var(--ink); background: var(--signal-tint); border-radius: var(--r); cursor: pointer; }
+.consent input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--ink); flex: none; }
+.consent span { display: grid; gap: 2px; font-weight: 600; }
+.consent small { font-weight: 400; font-size: 13px; color: var(--ink-2); }
+
+/* ---------- live face scan: mirrored camera, an oval to put the face in, 5 steps ---------- */
+.scan { display: grid; gap: 10px; }
+.scan-view { position: relative; aspect-ratio: 4 / 3; background: var(--ink); border: 2px solid var(--ink); border-radius: var(--r); overflow: hidden; }
+.scan-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+.scan-guide { position: absolute; inset: 0; width: 100%; height: 100%; }
+.scan-dim { fill: rgba(17, 17, 17, .5); }
+.scan-oval { fill: none; stroke: var(--on-ink); stroke-width: 3; stroke-dasharray: 10 7; }
+.scan-good .scan-oval { stroke: var(--signal); stroke-dasharray: none; }
+.scan-error { position: absolute; inset: 0; display: grid; place-items: center; padding: 20px; text-align: center; background: var(--ink); color: var(--on-ink); font-size: 15.5px; }
+.scan-hint { margin: 0; font-size: 16px; font-weight: 600; min-height: 1.5em; }
+.scan-progress { display: flex; align-items: center; gap: 10px; }
+.scan-progress ol { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; flex: 1; list-style: none; margin: 0; padding: 0; }
+.scan-progress li { height: 10px; border: 1.5px solid var(--ink); background: var(--paper); }
+.scan-progress li.on { background: var(--signal); }
+.scan-progress span { font-family: var(--mono); font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.scan-actions { display: flex; gap: 8px; justify-content: flex-end; }
 
 /* ---------- alert detail: the event frame and the face comparison ---------- */
 .detail { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr); gap: 22px; }
@@ -140,6 +163,10 @@ button.feed-box:hover { outline: 3px solid var(--signal); outline-offset: 0; }
 }
 @media (max-width: 860px) {
   .person-form { grid-template-columns: 1fr; }
+}
+@media (max-width: 520px) {
+  .photo-pick { grid-template-columns: 1fr; }
+  .scan-actions .btn { flex: 1; padding: 8px; }
 }
 @media (max-width: 700px) {
   .live-grid { grid-template-columns: 1fr; }

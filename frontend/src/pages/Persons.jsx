@@ -1,30 +1,54 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "../App";
 import { api, fmtDate } from "../api";
+import FaceScanner from "../components/FaceScanner";
 import { Avatar, Empty, ErrorNote, Field, Modal, Tag } from "../components/ui";
 
+const CONSENT = "ได้รับความยินยอมจากเจ้าของใบหน้าแล้ว";
+
 function PersonForm({ person, onClose, onSaved }) {
+  const [current, setCurrent] = useState(person); // becomes the new person once created, so a retry edits it
   const [f, setF] = useState({ full_name: person?.full_name || "", category: person?.category || "blacklist", note: person?.note || "" });
-  const [file, setFile] = useState(null);
+  const [scanning, setScanning] = useState(false);
+  const [frames, setFrames] = useState(null); // JPEG blobs from a live scan
+  const [file, setFile] = useState(null);     // or one uploaded photo
   const [preview, setPreview] = useState(person?.photo_url || null);
+  const [consent, setConsent] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const newFace = Boolean(frames || file);
+
+  useEffect(() => () => { if (preview?.startsWith("blob:")) URL.revokeObjectURL(preview); }, [preview]);
 
   const pick = (e) => {
     const x = e.target.files[0];
-    setFile(x || null);
-    if (x) setPreview(URL.createObjectURL(x));
+    e.target.value = "";
+    if (!x) return;
+    setFile(x);
+    setFrames(null);
+    setPreview(URL.createObjectURL(x));
+  };
+
+  const scanned = (blobs) => {
+    setFrames(blobs);
+    setFile(null);
+    setScanning(false);
+    setPreview(URL.createObjectURL(blobs[Math.floor(blobs.length / 2)]));
   };
 
   const save = async () => {
     setBusy(true);
     setError("");
+    let p = current;
     try {
-      let p = await api(person ? `/api/persons/${person.person_id}` : "/api/persons", { method: person ? "PUT" : "POST", body: f });
-      if (file) {
+      p = await api(current ? `/api/persons/${current.person_id}` : "/api/persons", { method: current ? "PUT" : "POST", body: f });
+      setCurrent(p);
+      if (newFace) {
         const form = new FormData();
-        form.append("file", file);
-        p = await api(`/api/persons/${p.person_id}/photo`, { method: "POST", form });
+        form.append("consent", consent ? "true" : "false");
+        if (frames) frames.forEach((b, k) => form.append("files", b, `scan_${k}.jpg`));
+        else form.append("file", file);
+        p = await api(`/api/persons/${p.person_id}/${frames ? "scan" : "photo"}`, { method: "POST", form });
       }
       onSaved(p);
     } catch (e) {
@@ -34,34 +58,49 @@ function PersonForm({ person, onClose, onSaved }) {
   };
 
   return (
-    <Modal title={person ? "แก้ไขข้อมูลบุคคล" : "เพิ่มบุคคลในรายชื่อเฝ้าระวัง"} onClose={onClose}
+    <Modal title={current ? "แก้ไขข้อมูลบุคคล" : "เพิ่มบุคคลในรายชื่อเฝ้าระวัง"} onClose={onClose}
       footer={<>
         <button className="btn" onClick={onClose}>ยกเลิก</button>
-        <button className="btn btn-primary" onClick={save} disabled={busy || !f.full_name.trim()}>{busy ? "กำลังบันทึก…" : "บันทึก"}</button>
+        <button className="btn btn-primary" onClick={save}
+          disabled={busy || scanning || !f.full_name.trim() || (newFace && !consent)}>{busy ? "กำลังบันทึก…" : "บันทึก"}</button>
       </>}>
-      <div className="person-form">
-        <div className="photo-pick">
-          <Avatar name={f.full_name || "?"} url={preview} category={f.category} size={112} />
-          <label className="btn btn-small">
-            {preview ? "เปลี่ยนรูปใบหน้า" : "อัปโหลดรูปใบหน้า"}
-            <input type="file" accept="image/jpeg,image/png,image/webp" onChange={pick} hidden />
-          </label>
-          <span className="field-hint">หน้าตรง แสงชัด ไม่เกิน 5 MB</span>
-        </div>
-        <div className="person-fields">
-          <Field label="ชื่อ-นามสกุล"><input value={f.full_name} onChange={(e) => setF({ ...f, full_name: e.target.value })} /></Field>
-          <fieldset className="seg">
-            <legend className="field-label">ประเภท</legend>
-            {["blacklist", "vip"].map((c) => (
-              <label key={c} className={`seg-opt seg-${c} ${f.category === c ? "seg-on" : ""}`}>
-                <input type="radio" name="category" value={c} checked={f.category === c} onChange={() => setF({ ...f, category: c })} />
-                {c === "blacklist" ? "Blacklist (เฝ้าระวัง)" : "VIP (บุคคลสำคัญ)"}
+      {scanning ? (
+        <FaceScanner onDone={scanned} onCancel={() => setScanning(false)} />
+      ) : (
+        <div className="person-form">
+          <div className="photo-pick">
+            <Avatar name={f.full_name || "?"} url={preview} category={f.category} size={112} />
+            {frames && <span className="field-hint scan-ok">สแกนแล้ว {frames.length} ภาพ</span>}
+            <button type="button" className="btn btn-small btn-primary" onClick={() => setScanning(true)}>
+              {frames ? "สแกนใหม่" : "สแกนใบหน้าด้วยกล้อง"}
+            </button>
+            <label className="btn btn-small">
+              อัปโหลดไฟล์แทน
+              <input type="file" accept="image/jpeg,image/png,image/webp" onChange={pick} hidden />
+            </label>
+            <span className="field-hint">ไฟล์: หน้าตรง คนเดียว แสงชัด ไม่เกิน 5 MB</span>
+          </div>
+          <div className="person-fields">
+            <Field label="ชื่อ-นามสกุล"><input value={f.full_name} onChange={(e) => setF({ ...f, full_name: e.target.value })} /></Field>
+            <fieldset className="seg">
+              <legend className="field-label">ประเภท</legend>
+              {["blacklist", "vip"].map((c) => (
+                <label key={c} className={`seg-opt seg-${c} ${f.category === c ? "seg-on" : ""}`}>
+                  <input type="radio" name="category" value={c} checked={f.category === c} onChange={() => setF({ ...f, category: c })} />
+                  {c === "blacklist" ? "Blacklist (เฝ้าระวัง)" : "VIP (บุคคลสำคัญ)"}
+                </label>
+              ))}
+            </fieldset>
+            <Field label="หมายเหตุ"><textarea rows="3" value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} placeholder="เหตุผลที่เฝ้าระวัง หรือข้อมูลสำหรับการต้อนรับ" /></Field>
+            {newFace && (
+              <label className="consent">
+                <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
+                <span>{CONSENT}<small>ภาพใบหน้าเป็นข้อมูลส่วนบุคคล ระบบบันทึกว่าใครยืนยันและเมื่อใด</small></span>
               </label>
-            ))}
-          </fieldset>
-          <Field label="หมายเหตุ"><textarea rows="3" value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} placeholder="เหตุผลที่เฝ้าระวัง หรือข้อมูลสำหรับการต้อนรับ" /></Field>
+            )}
+          </div>
         </div>
-      </div>
+      )}
       <ErrorNote error={error} />
     </Modal>
   );
@@ -69,7 +108,7 @@ function PersonForm({ person, onClose, onSaved }) {
 
 export default function Persons() {
   const { user } = useAuth();
-  const canEdit = user.role === "admin";
+  const canEdit = ["admin", "executive"].includes(user.role);
   const [items, setItems] = useState(null);
   const [cat, setCat] = useState("");
   const [q, setQ] = useState("");
@@ -121,7 +160,7 @@ export default function Persons() {
                 <Tag category={p.category} />
                 {p.note && <p className="person-note">{p.note}</p>}
                 <p className={`vec ${p.embedding_count ? "vec-ok" : "vec-wait"}`}>
-                  {p.embedding_count ? `พร้อมจดจำ (${p.embedding_count} เวกเตอร์ใบหน้า)` : p.photo_url ? "รอระบบ AI สร้างเวกเตอร์ใบหน้า" : "ยังไม่มีรูปใบหน้า"}
+                  {p.embedding_count ? `พร้อมจดจำ (${p.embedding_count} เวกเตอร์ใบหน้า)` : p.photo_url ? "รอระบบ AI สร้างเวกเตอร์ใบหน้า (เปิด run_ai_webcam.bat)" : "ยังไม่มีรูปใบหน้า"}
                 </p>
                 <p className="muted small">เพิ่มเมื่อ {fmtDate(p.created_at)}</p>
               </div>
@@ -136,7 +175,7 @@ export default function Persons() {
         </div>
       ) : (
         <Empty title={items.length ? "ไม่พบบุคคลตามเงื่อนไข" : "ยังไม่มีรายชื่อเฝ้าระวัง"}>
-          {canEdit && !items.length ? "กด “เพิ่มบุคคล” แล้วอัปโหลดรูปใบหน้าเพื่อเริ่มใช้งาน" : "ลองเปลี่ยนคำค้นหาหรือประเภท"}
+          {canEdit && !items.length ? "กด “เพิ่มบุคคล” แล้วสแกนใบหน้าด้วยกล้องเพื่อเริ่มใช้งาน" : "ลองเปลี่ยนคำค้นหาหรือประเภท"}
         </Empty>
       ))}
 

@@ -118,6 +118,9 @@ export default function MMe() {
         <button className="btn btn-block m-ack" onClick={testSound}>ทดสอบเสียงและการสั่น</button>
       </section>
 
+      {["admin", "executive"].includes(user.role) && (
+        <Link to="/persons" className="btn btn-block m-ack">เพิ่มบุคคลเฝ้าระวัง</Link>
+      )}
       <Link to="/" className="btn btn-block m-ack">เปิดเว็บเต็ม</Link>
       <button className="btn btn-block btn-danger-ghost m-ack" onClick={logout}>ออกจากระบบ</button>
     </div>
