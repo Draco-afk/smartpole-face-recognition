@@ -7,6 +7,7 @@ import { usePendingCount } from "../usePendingCount";
 import { ICON } from "../components/icons";
 import { unlockAudio } from "../chime";
 import Takeover from "./Takeover";
+import { refreshPush } from "../push";
 
 const TABS = [
   { to: "/m/alerts", label: "แจ้งเตือน", icon: "alert", badge: true },
@@ -28,7 +29,7 @@ export default function MobileLayout() {
   const dash = useDashboard(todayISO());
   const pending = usePendingCount();
   const { pathname } = useLocation();
-  useEffect(() => { connectLive(); }, []);
+  useEffect(() => { connectLive(); refreshPush(); }, []);
   // phones keep sound muted until a touch; every tap resumes it (iOS suspends it again in the background)
   useEffect(() => {
     window.addEventListener("pointerdown", unlockAudio);

@@ -18,6 +18,7 @@ import MAlerts from "./mobile/MAlerts";
 import MAlertDetail from "./mobile/MAlertDetail";
 import MMe from "./mobile/MMe";
 import { homeFor, mobileHome } from "./mobile/route";
+import { disablePush } from "./push";
 
 const AuthCtx = createContext(null);
 export const useAuth = () => useContext(AuthCtx);
@@ -37,7 +38,8 @@ function MobileIndex() {
 export default function App() {
   const [user, setUser] = useState(session.user);
   const login = (token, u) => { session.save(token, u); setUser(u); };
-  const logout = () => { session.clear(); disconnectLive(); setUser(null); };
+  // stop this phone's Push first: the server needs the still-valid token to remove the subscription
+  const logout = () => disablePush().finally(() => { session.clear(); disconnectLive(); setUser(null); });
 
   return (
     <AuthCtx.Provider value={{ user, login, logout }}>
