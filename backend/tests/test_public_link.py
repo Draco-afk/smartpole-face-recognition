@@ -67,7 +67,8 @@ def test_tunnel_refuses_admin_token(client, seeded, token):
     assert client.get("/api/users", headers=auth(token("admin"))).status_code == 200
 
 
-def test_tunnel_blocks_person_photo_upload_for_any_role(client, seeded, token, db, monkeypatch):
+def test_tunnel_admin_still_cannot_upload(client, seeded, token, db, monkeypatch):
+    # executives may enrol faces through the link (tests/test_enrol.py); the admin account stays laptop-only
     monkeypatch.setattr(config, "DEMO_MODE", False)
     pid = db.query(Person).first().person_id
     r = client.post(f"/api/persons/{pid}/photo", files={"file": ("f.jpg", b"\xff\xd8x", "image/jpeg")}, headers=auth(token("admin"), TUNNEL))

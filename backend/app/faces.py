@@ -20,6 +20,8 @@ BRIGHT_MIN, BRIGHT_MAX = 60, 200
 SHARP_MIN = 40.0         # variance of the Laplacian on the face
 
 NO_FACE = "ไม่พบใบหน้า ให้หันหน้าเข้ากล้อง"
+MANY_FACES = "พบมากกว่าหนึ่งใบหน้า ให้มีคนเดียวในกล้อง"
+NOT_IMAGE = "ไฟล์นี้ไม่ใช่ภาพ"
 
 
 class FaceModelMissing(Exception):
@@ -56,7 +58,7 @@ def judge(rows: np.ndarray, gray: np.ndarray) -> Verdict:
     if len(rows) == 0:
         return Verdict(False, NO_FACE)
     if len(rows) > 1:
-        return Verdict(False, "พบมากกว่าหนึ่งใบหน้า ให้มีคนเดียวในกล้อง")
+        return Verdict(False, MANY_FACES)
     x, y, w, h = rows[0][:4]
     img_h, img_w = gray.shape[:2]
     if x < 0 or y < 0 or x + w > img_w or y + h > img_h:
@@ -84,7 +86,7 @@ def check_jpeg(data: bytes) -> Verdict:
     """Decode an uploaded image and judge it. Raises FaceModelMissing when YuNet is not downloaded."""
     img = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR) if data else None
     if img is None:
-        return Verdict(False, "ไฟล์นี้ไม่ใช่ภาพ")
+        return Verdict(False, NOT_IMAGE)
     return judge(detect(img), cv2.cvtColor(img, cv2.COLOR_BGR2GRAY))
 
 

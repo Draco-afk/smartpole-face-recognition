@@ -7,19 +7,20 @@ import mimetypes
 import uuid
 from datetime import date, datetime, time, timedelta
 
-from fastapi import BackgroundTasks, Depends, FastAPI, File, HTTPException, Query, Request, UploadFile, WebSocket, WebSocketDisconnect
+from fastapi import BackgroundTasks, Depends, FastAPI, File, Form, HTTPException, Query, Request, UploadFile, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from sqlalchemy import func
 from sqlalchemy.orm import Session
+from starlette.concurrency import run_in_threadpool
 
-from . import config, exposure, push
+from . import config, exposure, faces, push
 from .db import Base, SessionLocal, engine, get_db
 from .frames import frames
 from .matching import index, normalize
-from .models import Alert, Camera, FaceEmbedding, PeopleCount, Person, User
+from .models import Alert, Camera, FaceConsent, FaceEmbedding, FaceImage, PeopleCount, Person, User
 from .realtime import hub
 from .security import create_token, current_user, hash_password, pipeline_key, require_roles, user_from_token, verify_password
 
@@ -52,6 +53,15 @@ def not_in_demo():
 
 
 NOT_IN_DEMO = [Depends(not_in_demo)]
+
+
+def not_demo_mode():
+    """Face uploads are off on the old public demo site; through the laptop's own link executives may enrol."""
+    if config.DEMO_MODE:
+        raise HTTPException(403, "ปิดไว้ในเว็บสาธิต")
+
+
+DEMO_OFF = [Depends(not_demo_mode)]
 
 
 # ---------------------------------------------------------------- public
@@ -262,7 +272,7 @@ def list_persons(category: str | None = None, q: str | None = None, db: Session 
 
 
 @app.post("/api/persons")
-def create_person(body: PersonIn, db: Session = Depends(get_db), user: User = Depends(ADMIN)):
+def create_person(body: PersonIn, db: Session = Depends(get_db), user: User = Depends(EXEC_OR_ADMIN)):
     p = Person(**body.model_dump(), created_by=user.user_id)
     db.add(p)
     db.commit()
@@ -270,7 +280,7 @@ def create_person(body: PersonIn, db: Session = Depends(get_db), user: User = De
 
 
 @app.put("/api/persons/{person_id}")
-def update_person(person_id: int, body: PersonIn, db: Session = Depends(get_db), _: User = Depends(ADMIN)):
+def update_person(person_id: int, body: PersonIn, db: Session = Depends(get_db), _: User = Depends(EXEC_OR_ADMIN)):
     p = db.get(Person, person_id)
     if not p:
         raise HTTPException(404, "ไม่พบบุคคลนี้")
@@ -281,32 +291,125 @@ def update_person(person_id: int, body: PersonIn, db: Session = Depends(get_db),
 
 
 @app.delete("/api/persons/{person_id}")
-def delete_person(person_id: int, db: Session = Depends(get_db), _: User = Depends(ADMIN)):
+def delete_person(person_id: int, db: Session = Depends(get_db), _: User = Depends(EXEC_OR_ADMIN)):
     p = db.get(Person, person_id)
     if not p:
         raise HTTPException(404, "ไม่พบบุคคลนี้")
+    files = [p.photo_path, *(i.path for i in p.images)]
     db.query(Alert).filter(Alert.person_id == person_id).delete()
     db.delete(p)
     db.commit()
+    for path in files:
+        remove_media(path)
     index.dirty = True
     return {"ok": True}
 
 
-@app.post("/api/persons/{person_id}/photo", dependencies=NOT_IN_DEMO)
-async def upload_photo(person_id: int, file: UploadFile = File(...), db: Session = Depends(get_db), _: User = Depends(ADMIN)):
+IMAGE_TYPES = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp"}
+NEED_CONSENT = "ต้องยืนยันว่าได้รับความยินยอมจากเจ้าของใบหน้าแล้ว"
+NO_FACE_MODEL = "ยังไม่มีไฟล์โมเดลตรวจจับใบหน้า ใช้ปุ่มอัปโหลดไฟล์แทนได้"
+FRAME_LIMIT = 2 * 1024 * 1024
+
+
+def remove_media(path: str | None) -> None:
+    if path:
+        (config.MEDIA_DIR / path).unlink(missing_ok=True)
+
+
+async def read_image(file: UploadFile, limit: int, too_big: str) -> tuple[bytes, str]:
+    """The upload's bytes and file extension; 400 for anything that is not a JPG/PNG/WEBP or is too large."""
+    ext = IMAGE_TYPES.get(file.content_type or "")
+    if not ext:
+        raise HTTPException(400, "รองรับเฉพาะไฟล์ JPG, PNG หรือ WEBP")
+    data = await file.read(limit + 1)
+    if len(data) > limit:
+        raise HTTPException(400, too_big)
+    return data, ext
+
+
+async def check_face(data: bytes) -> faces.Verdict:
+    """YuNet runs in a worker thread so the live sockets keep flowing."""
+    return await run_in_threadpool(faces.check_jpeg, data)
+
+
+def replace_face(db: Session, p: Person, images: list[tuple[bytes, str]], best: int, method: str, user: User) -> None:
+    """Give a person a new set of face images: old vectors and old files go, and the consent is recorded."""
+    old = {p.photo_path, *(i.path for i in p.images)}
+    p.embeddings.clear()  # the AI pipeline makes a fresh vector from the new images
+    p.images.clear()
+    batch = uuid.uuid4().hex[:8]
+    paths = []
+    for k, (data, ext) in enumerate(images):
+        rel = f"faces/{p.person_id}_{batch}_{k}.{ext}"
+        (config.MEDIA_DIR / rel).write_bytes(data)
+        paths.append(rel)
+        p.images.append(FaceImage(path=rel))
+    p.photo_path = paths[best]
+    db.add(FaceConsent(person_id=p.person_id, person_name=p.full_name, user_id=user.user_id, method=method))
+    db.commit()
+    for path in old - set(paths):
+        remove_media(path)
+    index.dirty = True
+
+
+def person_or_404(db: Session, person_id: int) -> Person:
     p = db.get(Person, person_id)
     if not p:
         raise HTTPException(404, "ไม่พบบุคคลนี้")
-    ext = (file.filename or "").rsplit(".", 1)[-1].lower()
-    if ext not in ("jpg", "jpeg", "png", "webp"):
-        raise HTTPException(400, "รองรับเฉพาะไฟล์ JPG, PNG หรือ WEBP")
-    data = await file.read()
-    if len(data) > 5 * 1024 * 1024:
-        raise HTTPException(400, "ไฟล์ต้องมีขนาดไม่เกิน 5 MB")
-    rel = f"faces/{person_id}_{uuid.uuid4().hex[:8]}.{ext}"
-    (config.MEDIA_DIR / rel).write_bytes(data)
-    p.photo_path = rel
-    db.commit()
+    return p
+
+
+@app.post("/api/persons/scan-check")
+async def scan_check(file: UploadFile = File(...), _: User = Depends(EXEC_OR_ADMIN)):
+    """Judge one camera frame while scanning. The frame is never stored."""
+    data, _ext = await read_image(file, FRAME_LIMIT, "ภาพต้องมีขนาดไม่เกิน 2 MB")
+    try:
+        v = await check_face(data)
+    except faces.FaceModelMissing:
+        raise HTTPException(503, NO_FACE_MODEL)
+    return {"ok": v.ok, "reason": v.reason}
+
+
+@app.post("/api/persons/{person_id}/scan", dependencies=DEMO_OFF)
+async def scan_face(person_id: int, files: list[UploadFile] = File(...), consent: bool = Form(False),
+                    db: Session = Depends(get_db), user: User = Depends(EXEC_OR_ADMIN)):
+    """Save 3–5 frames from a live scan. Every frame is checked again here: the browser is not trusted."""
+    p = person_or_404(db, person_id)
+    if not consent:
+        raise HTTPException(400, NEED_CONSENT)
+    if not 3 <= len(files) <= 5:
+        raise HTTPException(400, "ต้องมีภาพจากการสแกน 3–5 ภาพ")
+    good = []
+    for f in files:
+        data, ext = await read_image(f, FRAME_LIMIT, "ภาพต้องมีขนาดไม่เกิน 2 MB")
+        try:
+            v = await check_face(data)
+        except faces.FaceModelMissing:
+            raise HTTPException(503, NO_FACE_MODEL)
+        if v.ok:
+            good.append((data, ext, v.sharpness))
+    if len(good) < 3:
+        raise HTTPException(400, "ภาพที่ผ่านเกณฑ์มีไม่พอ สแกนใหม่อีกครั้ง")
+    best = max(range(len(good)), key=lambda i: good[i][2])
+    replace_face(db, p, [(d, e) for d, e, _ in good], best, "scan", user)
+    return person_out(p)
+
+
+@app.post("/api/persons/{person_id}/photo", dependencies=DEMO_OFF)
+async def upload_photo(person_id: int, file: UploadFile = File(...), consent: bool = Form(False),
+                       db: Session = Depends(get_db), user: User = Depends(EXEC_OR_ADMIN)):
+    """Fallback when there is no camera: one photo file with exactly one face."""
+    p = person_or_404(db, person_id)
+    if not consent:
+        raise HTTPException(400, NEED_CONSENT)
+    data, ext = await read_image(file, 5 * 1024 * 1024, "ไฟล์ต้องมีขนาดไม่เกิน 5 MB")
+    try:
+        v = await check_face(data)
+        if v.reason in (faces.NOT_IMAGE, faces.NO_FACE, faces.MANY_FACES):
+            raise HTTPException(400, v.reason)
+    except faces.FaceModelMissing:
+        pass  # without YuNet the AI pipeline still decides (it skips photos where it finds no face)
+    replace_face(db, p, [(data, ext)], 0, "upload", user)
     return person_out(p)
 
 

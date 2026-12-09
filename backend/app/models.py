@@ -38,6 +38,9 @@ class Person(Base):
     created_by: Mapped[int | None] = mapped_column(ForeignKey("users.user_id"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)
     embeddings: Mapped[list["FaceEmbedding"]] = relationship(back_populates="person", cascade="all, delete-orphan")
+    # the current set of face images (a live scan keeps up to 5); the AI pipeline averages one vector from them
+    images: Mapped[list["FaceImage"]] = relationship(back_populates="person", cascade="all, delete-orphan",
+                                                     order_by="FaceImage.image_id")
 
 
 class FaceEmbedding(Base):
@@ -48,6 +51,26 @@ class FaceEmbedding(Base):
     image_path: Mapped[str | None] = mapped_column(String(255), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)
     person: Mapped[Person] = relationship(back_populates="embeddings")
+
+
+class FaceImage(Base):
+    __tablename__ = "face_images"
+    image_id: Mapped[int] = mapped_column(primary_key=True)
+    person_id: Mapped[int] = mapped_column(ForeignKey("persons.person_id"), index=True)
+    path: Mapped[str] = mapped_column(String(255))  # relative to the media folder
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)
+    person: Mapped[Person] = relationship(back_populates="images")
+
+
+class FaceConsent(Base):
+    """Who confirmed the face owner's consent, and when (PDPA). Kept after the person is removed."""
+    __tablename__ = "face_consents"
+    consent_id: Mapped[int] = mapped_column(primary_key=True)
+    person_id: Mapped[int] = mapped_column(index=True)  # no foreign key: the record outlives the person
+    person_name: Mapped[str] = mapped_column(String(120))
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.user_id"))
+    method: Mapped[str] = mapped_column(String(10))  # scan | upload
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)
 
 
 class Alert(Base):

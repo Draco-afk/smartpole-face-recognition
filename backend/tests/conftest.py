@@ -73,3 +73,15 @@ def token():
         with SessionLocal() as s:
             return create_token(s.query(User).filter_by(username=username).one())
     return make
+
+
+@pytest.fixture
+def media_dir(tmp_path, monkeypatch):
+    """A throwaway media folder, so tests never write to or delete from backend/media."""
+    from app import config
+    for sub in ("faces", "snapshots"):
+        (tmp_path / sub).mkdir()
+    monkeypatch.setattr(config, "MEDIA_DIR", tmp_path)
+    mount = next(r for r in app.routes if getattr(r, "path", "") == "/media")
+    monkeypatch.setattr(mount.app, "all_directories", [tmp_path])
+    return tmp_path
