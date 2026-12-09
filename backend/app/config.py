@@ -1,4 +1,5 @@
 import os
+import secrets
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -6,7 +7,19 @@ MEDIA_DIR = BASE_DIR / "media"
 FRONTEND_DIST = BASE_DIR.parent / "frontend" / "dist"
 
 DATABASE_URL = os.getenv("DATABASE_URL", f"sqlite:///{BASE_DIR / 'smartpole.db'}")
-JWT_SECRET = os.getenv("JWT_SECRET", "change-this-secret-before-deploy")
+
+
+def local_secret(path: Path) -> str:
+    """A random secret made once and kept in a git-ignored file, so logins survive restarts.
+    (The old fixed default was in the source code: anyone who read it could sign their own admin login.)"""
+    if path.exists() and len(value := path.read_text(encoding="utf-8").strip()) >= 32:
+        return value
+    value = secrets.token_urlsafe(32)
+    path.write_text(value, encoding="utf-8")
+    return value
+
+
+JWT_SECRET = os.getenv("JWT_SECRET") or local_secret(BASE_DIR / "jwt_secret.txt")
 JWT_HOURS = int(os.getenv("JWT_HOURS", "12"))
 
 # Key the AI pipeline uses when it posts events (header: X-API-Key)

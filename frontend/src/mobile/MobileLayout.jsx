@@ -5,7 +5,7 @@ import { connectLive } from "../live";
 import { useDashboard } from "../dashboardState";
 import { usePendingCount } from "../usePendingCount";
 import { ICON } from "../components/icons";
-import { unlockAudio } from "../chime";
+import { installAudioUnlock } from "../chime";
 import Takeover from "./Takeover";
 import { refreshPush } from "../push";
 
@@ -31,10 +31,7 @@ export default function MobileLayout() {
   const { pathname } = useLocation();
   useEffect(() => { connectLive(); refreshPush(); }, []);
   // phones keep sound muted until a touch; every tap resumes it (iOS suspends it again in the background)
-  useEffect(() => {
-    window.addEventListener("pointerdown", unlockAudio);
-    return () => window.removeEventListener("pointerdown", unlockAudio);
-  }, []);
+  useEffect(() => installAudioUnlock(window), []);
 
   // the overview opens with the big board, which already says the same three numbers
   const showStrip = pathname !== "/m/overview";

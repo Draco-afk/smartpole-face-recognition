@@ -31,7 +31,7 @@ def forbidden(rel: Path) -> str | None:
         return "ฐานข้อมูลหรือโมเดล"
     if "media" in rel.parts[:-1]:
         return "ภาพใบหน้าหรือภาพจากกล้อง"
-    if rel.name in ("vapid.json", "secrets.local.env") or rel.name.startswith(".env"):
+    if rel.name in ("vapid.json", "jwt_secret.txt", "secrets.local.env") or rel.name.startswith(".env"):
         return "กุญแจหรือรหัสลับ"
     return None
 

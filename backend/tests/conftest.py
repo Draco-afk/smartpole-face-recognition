@@ -15,6 +15,7 @@ def _b64(b: bytes) -> str:
 
 _key = ec.generate_private_key(ec.SECP256R1())
 os.environ["DATABASE_URL"] = f"sqlite:///{Path(tempfile.mkdtemp()) / 't.db'}"
+os.environ["JWT_SECRET"] = "test-secret"  # otherwise config makes backend/jwt_secret.txt
 os.environ["VAPID_PUBLIC_KEY"] = _b64(_key.public_key().public_bytes(Encoding.X962, PublicFormat.UncompressedPoint))
 os.environ["VAPID_PRIVATE_KEY"] = _b64(_key.private_numbers().private_value.to_bytes(32, "big"))
 
@@ -31,7 +32,8 @@ from app.security import create_token, hash_password  # noqa: E402
 
 @pytest.fixture
 def client():
-    return TestClient(app)
+    """Requests as if from the laptop itself (loopback): the full app, no public-link limits."""
+    return TestClient(app, client=("127.0.0.1", 50000))
 
 
 @pytest.fixture

@@ -10,6 +10,7 @@ import logging
 from datetime import datetime
 from functools import lru_cache
 from typing import Literal
+from urllib.parse import urlsplit
 
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
@@ -21,6 +22,10 @@ from . import config
 from .db import SessionLocal, get_db
 from .models import PushSubscription, User
 from .security import bearer_token, require_roles, token_expiry
+
+# The browsers' push services (Chrome/Android, Firefox, Safari/iPhone, Edge). Subscriptions to anything else are refused.
+PUSH_HOSTS = {"fcm.googleapis.com", "updates.push.services.mozilla.com", "web.push.apple.com"}
+PUSH_HOST_SUFFIXES = (".notify.windows.com",)
 
 try:
     from pywebpush import WebPushException, webpush
@@ -63,6 +68,9 @@ def send_one(sub: PushSubscription, payload: dict) -> int:
             vapid_private_key=vapid_keys()[1],
             vapid_claims={"sub": config.VAPID_SUBJECT},  # a fresh dict each time: webpush adds aud/exp to it
             ttl=300,
+            timeout=10,  # one push service that never answers must not hold up the rest (or a server thread)
+            # FCM holds "normal" messages while Android dozes; a Blacklist alert has to wake the phone
+            headers={"Urgency": "high" if payload.get("category") == "blacklist" else "normal"},
         )
         return r.status_code
     except WebPushException as e:
@@ -126,10 +134,12 @@ class SubscriptionIn(BaseModel):
 
     @field_validator("endpoint")
     @classmethod
-    def https_only(cls, v: str) -> str:
-        # the server POSTs to this address later: only real (https) push services, never an internal URL
-        if not v.startswith("https://"):
-            raise ValueError("endpoint ต้องเป็นที่อยู่ https ของบริการ Push")
+    def push_service_only(cls, v: str) -> str:
+        # the server POSTs to this address later: only the browsers' own push services, never an internal URL
+        u = urlsplit(v)
+        host = u.hostname or ""
+        if u.scheme != "https" or u.port not in (None, 443) or u.username or not (host in PUSH_HOSTS or host.endswith(PUSH_HOST_SUFFIXES)):
+            raise ValueError("endpoint ต้องเป็นที่อยู่ https ของบริการ Push ของเบราว์เซอร์")
         return v
 
 

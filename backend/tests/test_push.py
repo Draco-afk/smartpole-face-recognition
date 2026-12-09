@@ -9,7 +9,7 @@ def auth(tok: str) -> dict:
     return {"Authorization": f"Bearer {tok}"}
 
 
-def sub(endpoint: str = "https://push.example.test/send/abc") -> dict:
+def sub(endpoint: str = "https://fcm.googleapis.com/fcm/send/abc") -> dict:
     return {"endpoint": endpoint, "keys": {"p256dh": "BPublicKeyFromTheBrowser", "auth": "AuthSecret"}}
 
 
@@ -38,7 +38,7 @@ def test_subscribe_sets_expiry_from_token(client, seeded, token, db):
 
 
 def test_unsubscribe_only_own(client, seeded, token, db):
-    theirs = sub("https://push.example.test/send/executive-phone")
+    theirs = sub("https://fcm.googleapis.com/fcm/send/executive-phone")
     client.post("/api/push/subscribe", json={"subscription": theirs, "categories": "blacklist"}, headers=auth(token("executive")))
     r = client.request("DELETE", "/api/push/subscribe", json={"endpoint": theirs["endpoint"]}, headers=auth(token("security")))
     assert r.status_code == 200
@@ -68,7 +68,7 @@ def test_test_push_goes_to_own_live_subscriptions_only(client, seeded, token, db
     from app import push
     calls = []
     monkeypatch.setattr(push, "send_one", lambda s, payload: calls.append((s.endpoint, payload["title"])) or 201)
-    mine, gone, theirs = (sub(f"https://push.example.test/send/{n}") for n in ("mine", "gone", "theirs"))
+    mine, gone, theirs = (sub(f"https://fcm.googleapis.com/fcm/send/{n}") for n in ("mine", "gone", "theirs"))
     client.post("/api/push/subscribe", json={"subscription": mine, "categories": "blacklist"}, headers=auth(token("security")))
     client.post("/api/push/subscribe", json={"subscription": gone, "categories": "blacklist"}, headers=auth(token("security")))
     client.post("/api/push/subscribe", json={"subscription": theirs, "categories": "blacklist"}, headers=auth(token("executive")))
@@ -96,7 +96,7 @@ PIPE = {"X-API-Key": PIPELINE_API_KEY}
 
 
 def add_sub(db, username: str, categories: str, expires_at: datetime | None = None, name: str | None = None) -> str:
-    endpoint = f"https://push.example.test/send/{name or username}"
+    endpoint = f"https://fcm.googleapis.com/fcm/send/{name or username}"
     user = db.query(User).filter_by(username=username).one()
     db.add(PushSubscription(user_id=user.user_id, endpoint=endpoint, p256dh="k", auth="a", categories=categories,
                             expires_at=expires_at or datetime.now() + timedelta(hours=1)))

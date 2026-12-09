@@ -15,7 +15,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from . import config, push
+from . import config, exposure, push
 from .db import Base, SessionLocal, engine, get_db
 from .frames import frames
 from .matching import index, normalize
@@ -27,6 +27,8 @@ Base.metadata.create_all(engine)
 
 app = FastAPI(title="Smart Pole Face Recognition API", version="1.0.0")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+# requests from the public link or other machines: no admin, no camera images, no pipeline input
+app.add_middleware(exposure.PublicLinkMiddleware)
 # Windows can map .js to text/plain in its registry, and browsers refuse a service worker served that way
 mimetypes.add_type("application/javascript", ".js")
 mimetypes.add_type("application/manifest+json", ".webmanifest")
@@ -38,9 +40,14 @@ VIEWERS = require_roles("admin", "executive", "security")
 EXEC_OR_ADMIN = require_roles("admin", "executive")
 
 
+def restricted() -> bool:
+    """Demo mode, or a request that did not come from the laptop itself."""
+    return config.DEMO_MODE or exposure.public()
+
+
 def not_in_demo():
     """The public demo keeps face photos and accounts as seeded: no real faces online, nobody locked out."""
-    if config.DEMO_MODE:
+    if restricted():
         raise HTTPException(403, "ปิดไว้ในเว็บสาธิต")
 
 
@@ -51,9 +58,9 @@ NOT_IN_DEMO = [Depends(not_in_demo)]
 @app.get("/api/public-config")
 def public_config():
     """What the login page may show before anyone signs in. The demo hides the admin account."""
-    roles = ("executive", "security") if config.DEMO_MODE else ("admin", "executive", "security")
+    roles = ("executive", "security") if restricted() else ("admin", "executive", "security")
     return {
-        "demo_mode": config.DEMO_MODE,
+        "demo_mode": restricted(),
         "demo_logins": [{"role": r, "username": r, "password": config.SEED_PASSWORDS[r]} for r in roles],
     }
 
@@ -116,6 +123,8 @@ class LoginIn(BaseModel):
 @app.post("/api/auth/login")
 def login(body: LoginIn, db: Session = Depends(get_db)):
     user = db.query(User).filter(User.username == body.username).first()
+    if user and user.role == "admin" and exposure.public():  # refused before the password check: no guessing it from outside
+        raise HTTPException(403, "บัญชีผู้ดูแลระบบ" + exposure.LOCAL_ONLY)
     if not user or not verify_password(body.password, user.password_hash):
         raise HTTPException(401, "ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง")
     return {"token": create_token(user), "user": user_out(user)}
@@ -515,7 +524,7 @@ async def ws_endpoint(ws: WebSocket, token: str = ""):
     if not user:
         await ws.close(code=4401)
         return
-    await hub.connect(ws)
+    await hub.connect(ws, public=exposure.public())
     try:
         while True:
             await ws.receive_text()  # keep-alive pings from the browser
@@ -526,6 +535,9 @@ async def ws_endpoint(ws: WebSocket, token: str = ""):
 @app.websocket("/ws/video")
 async def ws_video(ws: WebSocket, token: str = "", cams: str = "", fps: int = 10):
     """Binary messages: 1 byte camera_id + JPEG bytes. Only sends a camera when it has a new frame."""
+    if exposure.public():  # live camera pictures never leave the laptop
+        await ws.close(code=4403)
+        return
     db = SessionLocal()
     try:
         user = user_from_token(token, db)
@@ -568,7 +580,9 @@ if config.FRONTEND_DIST.exists():
 
     @app.get("/{full_path:path}", include_in_schema=False)
     def spa(full_path: str):
-        f = config.FRONTEND_DIST / full_path
-        if full_path and f.is_file():
+        root = config.FRONTEND_DIST.resolve()
+        f = (root / full_path).resolve()
+        # resolve() then is_relative_to: "../" (or %2F-encoded) paths must never reach files outside dist
+        if full_path and f.is_relative_to(root) and f.is_file():
             return FileResponse(f)
-        return FileResponse(config.FRONTEND_DIST / "index.html")
+        return FileResponse(root / "index.html")

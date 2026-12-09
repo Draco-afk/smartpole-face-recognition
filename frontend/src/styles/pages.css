@@ -10,7 +10,7 @@
   background: var(--paper); border: 2px solid var(--ink); border-left-width: 8px; border-radius: var(--r); padding: 12px 14px;
 }
 .ticket-blacklist { border-left-color: var(--stop); }
-.ticket-blacklist:not(.ticket-done) { background: linear-gradient(90deg, var(--stop-tint), var(--paper) 45%); }
+.ticket-blacklist:not(.ticket-done) { background: var(--stop-tint); }
 .ticket-vip { border-left-color: var(--signal); }
 .ticket-done { opacity: .6; }
 .ticket-done .done-mark::before { content: "✓ "; }

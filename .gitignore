@@ -9,5 +9,6 @@ backend/models/*.onnx
 
 # local-only secrets and build output
 backend/vapid.json
+backend/jwt_secret.txt
 deploy/hf/out/
 deploy/hf/secrets.local.env

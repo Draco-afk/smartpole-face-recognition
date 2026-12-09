@@ -8,6 +8,7 @@ from fastapi import Depends, Header, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
+from . import exposure
 from .config import JWT_HOURS, JWT_SECRET, PIPELINE_API_KEY
 from .db import get_db
 from .models import User
@@ -57,6 +58,8 @@ def current_user(creds: HTTPAuthorizationCredentials | None = Depends(_bearer), 
     user = user_from_token(creds.credentials, db) if creds else None
     if not user:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "กรุณาเข้าสู่ระบบใหม่")
+    if user.role == "admin" and exposure.public():
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "บัญชีผู้ดูแลระบบ" + exposure.LOCAL_ONLY)
     return user
 
 
