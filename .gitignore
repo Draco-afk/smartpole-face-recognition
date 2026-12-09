@@ -6,3 +6,8 @@ frontend/node_modules/
 frontend/dist/
 
 backend/models/*.onnx
+
+# local-only secrets and build output
+backend/vapid.json
+deploy/hf/out/
+deploy/hf/secrets.local.env
