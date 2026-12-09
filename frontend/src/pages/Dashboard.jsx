@@ -22,7 +22,7 @@ function Tally({ label, value, kind, sub }) {
   return (
     <div className={`tally tally-${kind}`}>
       <span className="tally-label">{label}</span>
-      <span className={`tally-num ${flash ? "tally-flash" : ""}`}>{fmtNum(value)}</span>
+      <span className={`tally-num led-num led-${kind} ${flash ? "tally-flash" : ""}`}>{fmtNum(value)}</span>
       {sub && <span className="tally-sub">{sub}</span>}
     </div>
   );
@@ -109,8 +109,8 @@ export default function Dashboard() {
       </header>
 
       <section className="gate" aria-label="สรุปจำนวนคน">
-        {/* Entries sit above the glowing line, exits hang below it: the same virtual line the AI counts on. */}
-        <div className="gate-field">
+        {/* The pole's LED board: in / inside / out, over the dashed virtual line the AI counts on. */}
+        <div className="gate-field led">
           <Tally label="เข้า" value={data.in} kind="in" sub="ผ่านกล้อง 1 และ 2" />
           <div className="gate-rule" aria-hidden="true">
             {isToday && <span className="gate-scan" />}
@@ -122,7 +122,7 @@ export default function Dashboard() {
         <div className="gate-alerts">
           <Link to="/history?category=blacklist" className="ga ga-blacklist"><span>{data.alerts.blacklist}</span>Blacklist</Link>
           <Link to="/history?category=vip" className="ga ga-vip"><span>{data.alerts.vip}</span>VIP</Link>
-          <Link to="/alerts" className="ga ga-pending"><span>{data.alerts.pending}</span>รอรับทราบ</Link>
+          <Link to="/alerts" className={`ga ga-pending ${data.alerts.pending > 0 ? "ga-hot" : ""}`}><span>{data.alerts.pending}</span>รอรับทราบ</Link>
         </div>
       </section>
 
