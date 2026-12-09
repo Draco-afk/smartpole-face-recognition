@@ -16,15 +16,13 @@ Run while the server is up:
 import argparse
 import base64
 import random
-import shutil
-import tempfile
 import threading
 import time
-from pathlib import Path
 
 import httpx
 
 from app.config import PIPELINE_API_KEY
+from app.faces import FaceModelMissing, face_boxes, load_detector
 from app.fakevec import noisy, person_vector, random_face
 from demo.scene import H, LINE_Y, W, Look, Walker, render_frame, render_portrait, to_jpeg
 
@@ -125,7 +123,7 @@ class DrawnCamera(threading.Thread):
 
 
 class WebcamCamera(threading.Thread):
-    """Real webcam + OpenCV Haar face detector + a simple centroid tracker."""
+    """Real webcam + YuNet face detector (OpenCV 5 ships no Haar files) + a simple centroid tracker."""
 
     def __init__(self, cam, url, index, as_person, names, stop):
         super().__init__(daemon=True)
@@ -135,14 +133,14 @@ class WebcamCamera(threading.Thread):
         self.api = Pipeline(url)
         self.as_person, self.names, self.stop = as_person, names, stop
         self.rng = random.Random()
-        # OpenCV cannot open files under non-ASCII paths on Windows, so copy the model to temp
-        src = Path(cv2.data.haarcascades) / "haarcascade_frontalface_default.xml"
-        dst = Path(tempfile.gettempdir()) / "smartpole_haarcascade_frontalface_default.xml"
-        if not dst.exists():
-            shutil.copyfile(src, dst)
-        self.detector = cv2.CascadeClassifier(str(dst))
+        try:
+            load_detector()
+        except FaceModelMissing:
+            log("ไม่พบไฟล์โมเดลตรวจจับใบหน้า backend/models/face_detection_yunet_2023mar.onnx")
+            self.cap, self.ok = None, False
+            return
         self.cap = cv2.VideoCapture(index, cv2.CAP_DSHOW)
-        self.ok = self.cap.isOpened() and not self.detector.empty()
+        self.ok = self.cap.isOpened()
         self.tracks: dict[int, dict] = {}
         self.next_id = self.cam_id * 100000 + 50000
         self.counted = 0
@@ -157,8 +155,7 @@ class WebcamCamera(threading.Thread):
                 continue
             frame_no += 1
             img = cv2.resize(img, (W, H))
-            gray = cv2.equalizeHist(cv2.cvtColor(img, cv2.COLOR_BGR2GRAY))
-            faces = self.detector.detectMultiScale(gray, scaleFactor=1.15, minNeighbors=6, minSize=(48, 48))
+            faces = [b for b in face_boxes(img) if b[2] >= 40]  # tiny boxes are mostly background
 
             seen = set()
             for (x, y, w, h) in faces:
@@ -249,7 +246,7 @@ def main():
             wc = WebcamCamera(cam, args.url, args.webcam_index, args.webcam_as, names, stop)
             if wc.ok:
                 threads.append(wc)
-                log("CAM 1 ใช้เว็บแคมพร้อมตรวจจับใบหน้าจริง (OpenCV)")
+                log("CAM 1 ใช้เว็บแคมพร้อมตรวจจับใบหน้าจริง (YuNet)")
                 continue
             log("เปิดเว็บแคมไม่ได้ ใช้ภาพจำลองแทน")
         threads.append(DrawnCamera(cam, args.url, watchlist, args.fps, busy, stop))

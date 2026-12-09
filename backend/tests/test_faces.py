@@ -1,5 +1,6 @@
 """Face quality checks used by the watchlist scan (YuNet rows are faked, so no real faces are needed)."""
 import math
+from pathlib import Path
 
 import cv2
 import numpy as np
@@ -104,3 +105,15 @@ def test_missing_model_raises(monkeypatch, tmp_path):
             faces.detect(np.zeros((H, W, 3), np.uint8))
     finally:
         faces.load_detector.cache_clear()
+
+
+def test_simulator_no_longer_needs_haar():
+    # OpenCV 5 ships without the Haar cascade files, which broke run_webcam_demo.bat
+    src = (Path(__file__).resolve().parent.parent / "simulator.py").read_text(encoding="utf-8")
+    assert "haarcascade" not in src
+    assert "face_boxes" in src
+
+
+@needs_model
+def test_face_boxes_blank_frame():
+    assert faces.face_boxes(np.full((H, W, 3), 128, np.uint8)) == []
