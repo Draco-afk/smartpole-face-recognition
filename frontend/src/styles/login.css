@@ -1,0 +1,35 @@
+/* Login: an ink sign panel beside the form. */
+.login { min-height: 100%; display: grid; grid-template-columns: 1.05fr 1fr; }
+.login-art {
+  background: var(--ink); color: var(--on-ink);
+  display: grid; place-items: center; align-content: center; gap: 28px; padding: 40px;
+}
+.login-pole { width: min(320px, 62%); height: auto; }
+.lp-sign { fill: var(--signal); }
+.lp-sign-rim { fill: none; stroke: var(--ink); stroke-width: 9; }
+.lp-ink { fill: var(--ink); }
+.lp-line { stroke: var(--ink); stroke-width: 7; stroke-dasharray: 18 11; animation: march 1.8s linear infinite; }
+@keyframes march { to { stroke-dashoffset: -58; } }
+.login-caption { text-align: center; max-width: 30ch; }
+.login-caption p:first-child { font-size: 24px; font-weight: 700; color: #fff; }
+.login-caption p:last-child { color: var(--on-ink-2); margin-top: 2px; }
+
+.login-form-wrap { display: grid; place-items: center; padding: 32px 20px; }
+.login-form { width: min(380px, 100%); }
+.login-form h1 { font-size: 34px; padding-bottom: 8px; border-bottom: 3px solid var(--ink); }
+.login-form .muted { margin: 10px 0 24px; }
+.login-demo {
+  margin-top: 18px; font-size: 13px; line-height: 1.7; background: var(--paper);
+  border: 2px dashed var(--ink); border-radius: var(--r); padding: 9px 12px;
+  font-family: var(--mono), var(--font);
+}
+
+@media (max-width: 860px) {
+  .login { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+  .login-art { grid-template-columns: auto 1fr; justify-content: start; gap: 14px; padding: 18px 18px; min-height: 120px; }
+  .login-pole { width: 84px; }
+  .login-form-wrap { place-items: start center; padding-top: 28px; }
+  .login-caption { text-align: left; }
+  .login-caption p:first-child { font-size: 18px; }
+  .login-caption p:last-child { font-size: 13px; }
+}

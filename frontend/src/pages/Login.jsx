@@ -26,27 +26,22 @@ export default function Login() {
   return (
     <div className="login">
       <section className="login-art" aria-hidden="true">
-        <svg viewBox="0 0 400 520" className="login-pole">
-          <defs>
-            <linearGradient id="cone-in" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#3ddc97" stopOpacity=".05" />
-              <stop offset="1" stopColor="#3ddc97" stopOpacity=".32" />
-            </linearGradient>
-            <linearGradient id="cone-out" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#9b6cff" stopOpacity=".05" />
-              <stop offset="1" stopColor="#9b6cff" stopOpacity=".36" />
-            </linearGradient>
-          </defs>
-          <line x1="40" y1="300" x2="360" y2="300" className="lp-line" />
-          <rect x="190" y="70" width="20" height="420" rx="3" className="lp-pole" />
-          <rect x="120" y="96" width="160" height="16" rx="6" className="lp-arm" />
-          <circle cx="200" cy="62" r="22" className="lp-lamp" />
-          {[140, 190, 250].map((x, i) => (
-            <g key={x}>
-              <rect x={x - 14} y={120} width="28" height="18" rx="4" className="lp-cam" />
-              <path d={i < 2 ? `M${x} 138 L${x - 50} 290 L${x + 50} 290 Z` : `M${x} 138 L${x - 50} 290 L${x + 50} 290 Z`} className={i < 2 ? "lp-cone-in" : "lp-cone-out"} />
-            </g>
-          ))}
+        {/* A road warning sign: the pole, its three cameras and the virtual counting line people cross. */}
+        <svg viewBox="0 0 400 400" className="login-pole">
+          <polygon points="200,8 392,200 200,392 8,200" className="lp-sign" />
+          <polygon points="200,34 366,200 200,366 34,200" className="lp-sign-rim" />
+          <g className="lp-ink">
+            <rect x="192" y="104" width="16" height="176" />
+            <rect x="122" y="104" width="156" height="12" />
+            {[122, 186, 250].map((x) => <rect key={x} x={x} y="116" width="28" height="18" />)}
+            {[150, 250].map((x) => (
+              <g key={x}>
+                <circle cx={x} cy="226" r="11" />
+                <rect x={x - 11} y="241" width="22" height="34" />
+              </g>
+            ))}
+          </g>
+          <line x1="96" y1="290" x2="304" y2="290" className="lp-line" />
         </svg>
         <div className="login-caption">
           <p>กล้อง 3 ตัวบนเสาอัจฉริยะ</p>
