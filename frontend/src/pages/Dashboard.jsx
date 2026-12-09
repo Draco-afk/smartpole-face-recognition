@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { fmtAgo, fmtDateLong, fmtNum, shiftISO, todayISO } from "../api";
 import { useDashboard } from "../dashboardState";
@@ -6,27 +6,8 @@ import { HourlyMirror } from "../components/Charts";
 import AlertTicket from "../components/AlertTicket";
 import { Empty } from "../components/ui";
 import LiveFeed from "../components/LiveFeed";
+import Tally from "../components/Tally";
 import { useCameraFrame, useTick } from "../video";
-
-function Tally({ label, value, kind, sub }) {
-  const [flash, setFlash] = useState(false);
-  const prev = useRef(value);
-  useEffect(() => {
-    if (prev.current !== value) {
-      setFlash(true);
-      const t = setTimeout(() => setFlash(false), 700);
-      prev.current = value;
-      return () => clearTimeout(t);
-    }
-  }, [value]);
-  return (
-    <div className={`tally tally-${kind}`}>
-      <span className="tally-label">{label}</span>
-      <span className={`tally-num led-num led-${kind} ${flash ? "tally-flash" : ""}`}>{fmtNum(value)}</span>
-      {sub && <span className="tally-sub">{sub}</span>}
-    </div>
-  );
-}
 
 function CameraTile({ c }) {
   const nav = useNavigate();

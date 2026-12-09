@@ -1,0 +1,65 @@
+/* The phone site (/m): a small LED strip on top, the page, thumb-sized tabs at the bottom.
+   On a laptop it stays a phone-width column so an admin can preview it. */
+.m-shell {
+  max-width: 560px; margin: 0 auto; min-height: 100vh; min-height: 100dvh;
+  padding-bottom: calc(66px + env(safe-area-inset-bottom));
+}
+
+/* ---------- LED strip ---------- */
+.m-strip {
+  position: sticky; top: 0; z-index: 20;
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  border: 0; border-bottom: 3px solid var(--signal); border-radius: 0;
+  padding: calc(6px + env(safe-area-inset-top)) 4px 6px;
+}
+.m-strip-cell { display: grid; justify-items: center; min-width: 0; padding: 0 4px; }
+.m-strip-cell + .m-strip-cell { border-left: 1px solid #34322D; }
+.m-strip .tally-label { font-size: 12px; }
+.m-strip-num { font-size: 28px; }
+
+/* ---------- page ---------- */
+.m-main { padding: 14px 14px 22px; }
+.m-page { display: grid; gap: 14px; }
+.m-head h1 { font-size: 24px; line-height: 1.25; }
+.m-page .panel { padding: 14px; }
+.m-page .panel > h2 { font-size: 17px; margin-bottom: 10px; }
+.m-board { display: grid; gap: 8px; }
+.m-board .gate-alerts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+/* the chart is drawn 960 units wide; on a phone its labels need bigger units to stay readable */
+.m-page .chart text { font-size: 28px; }
+/* the chart is a mirror, so the scale below the line repeats the one above; at this size it would hit the hour labels */
+.m-page .chart .grid text:nth-of-type(2) { display: none; }
+
+.m-cams { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.m-cam { border: 2px solid var(--ink); border-radius: var(--r); background: var(--field); padding: 10px 12px; }
+.m-cam-id { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.m-cam-id strong { font-family: var(--mono); font-weight: 600; }
+.m-cam-loc { font-size: 14px; color: var(--ink-2); overflow-wrap: anywhere; }
+.m-cam-count { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 8px; margin-top: 4px; font-size: 14px; }
+.m-cam-count strong { font-size: 22px; font-variant-numeric: tabular-nums; }
+.m-cam-count small { margin-left: auto; color: var(--ink-2); font-size: 12.5px; }
+.m-full-link { margin-top: 12px; min-height: 48px; }
+
+/* ---------- bottom tabs ---------- */
+.m-tabs {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; max-width: 560px; margin: 0 auto;
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  background: var(--ink); border-top: 3px solid var(--signal); padding-bottom: env(safe-area-inset-bottom);
+}
+.m-tab {
+  position: relative; min-height: 58px; display: grid; justify-items: center; align-content: center; gap: 2px;
+  color: var(--on-ink-2); text-decoration: none; font-size: 13px; font-weight: 600;
+}
+.m-tab svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.m-tab.active { background: var(--signal); color: var(--ink); }
+.m-tab:focus-visible { outline: 3px solid var(--signal); outline-offset: -3px; }
+.m-badge {
+  position: absolute; top: 5px; left: calc(50% + 6px); min-width: 22px; padding: 0 5px;
+  background: var(--stop); color: #fff; font-family: var(--mono); font-size: 12px; font-weight: 600; line-height: 20px; text-align: center;
+}
+
+@media (max-width: 380px) {
+  .m-main { padding: 12px 10px 20px; }
+  .m-strip-num { font-size: 24px; }
+  .m-strip .tally-label { font-size: 11px; }
+}
