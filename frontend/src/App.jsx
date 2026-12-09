@@ -15,6 +15,8 @@ import Users from "./pages/Users";
 import { Empty } from "./components/ui";
 import MobileLayout from "./mobile/MobileLayout";
 import MOverview from "./mobile/MOverview";
+import MAlerts from "./mobile/MAlerts";
+import MAlertDetail from "./mobile/MAlertDetail";
 import { homeFor, mobileHome } from "./mobile/route";
 
 const AuthCtx = createContext(null);
@@ -32,7 +34,7 @@ function MobileIndex() {
   return <Navigate to={mobileHome(user.role)} replace />;
 }
 
-// TEMPORARY until Tasks 8 and 9 add the alerts and "me" pages; never shipped in dist.
+// TEMPORARY until Task 9 adds the "me" page; never shipped in dist.
 const Later = () => <Empty title="หน้านี้กำลังพัฒนา" />;
 
 export default function App() {
@@ -46,8 +48,8 @@ export default function App() {
         <Route path="/login" element={user ? <Navigate to={homeFor(user, window.innerWidth)} replace /> : <Login />} />
         <Route path="/m" element={<RequireRole><MobileLayout /></RequireRole>}>
           <Route index element={<MobileIndex />} />
-          <Route path="alerts" element={<Later />} />
-          <Route path="alerts/:id" element={<Later />} />
+          <Route path="alerts" element={<MAlerts />} />
+          <Route path="alerts/:id" element={<MAlertDetail />} />
           <Route path="overview" element={<MOverview />} />
           <Route path="me" element={<Later />} />
         </Route>

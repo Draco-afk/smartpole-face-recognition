@@ -33,23 +33,24 @@ button, input, select, textarea { font: inherit; color: inherit; }
   background: var(--paper); color: var(--ink); cursor: pointer; text-decoration: none;
   font-weight: 600; white-space: nowrap; transition: background-color .12s, color .12s;
 }
-.btn:hover:not(:disabled) { background: var(--ink); color: var(--on-ink); }
+/* touch screens keep :hover after a tap, which would leave a tapped button inverted */
+@media (hover: hover) { .btn:hover:not(:disabled) { background: var(--ink); color: var(--on-ink); } }
 .btn:disabled { opacity: .45; cursor: not-allowed; }
 .btn-primary { background: var(--signal); }
-.btn-primary:hover:not(:disabled) { background: var(--ink); color: var(--signal); }
+@media (hover: hover) { .btn-primary:hover:not(:disabled) { background: var(--ink); color: var(--signal); } }
 .btn-on { background: var(--ink); color: var(--signal); }
 .btn-small { padding: 3px 10px; font-size: 14px; }
 .btn-block { width: 100%; padding: 10px; }
 .btn-danger { background: var(--stop); border-color: var(--stop); color: #fff; }
-.btn-danger:hover:not(:disabled) { background: var(--ink); border-color: var(--ink); color: #fff; }
+@media (hover: hover) { .btn-danger:hover:not(:disabled) { background: var(--ink); border-color: var(--ink); color: #fff; } }
 .btn-danger-ghost { color: var(--stop); border-color: var(--stop); }
-.btn-danger-ghost:hover:not(:disabled) { background: var(--stop); color: #fff; }
+@media (hover: hover) { .btn-danger-ghost:hover:not(:disabled) { background: var(--stop); color: #fff; } }
 .btn-ghost-dark { background: transparent; border: 1px solid #4A4844; color: var(--on-ink); }
-.btn-ghost-dark:hover:not(:disabled) { background: #26251F; color: #fff; }
+@media (hover: hover) { .btn-ghost-dark:hover:not(:disabled) { background: #26251F; color: #fff; } }
 .btn-on-color { background: #fff; border-color: #fff; color: var(--ink); }
-.btn-on-color:hover:not(:disabled) { background: var(--ink); border-color: var(--ink); color: #fff; }
+@media (hover: hover) { .btn-on-color:hover:not(:disabled) { background: var(--ink); border-color: var(--ink); color: #fff; } }
 .btn-link-light { background: transparent; border-color: transparent; color: inherit; text-decoration: underline; }
-.btn-link-light:hover:not(:disabled) { background: rgba(17, 17, 17, .12); color: inherit; }
+@media (hover: hover) { .btn-link-light:hover:not(:disabled) { background: rgba(17, 17, 17, .12); color: inherit; } }
 .btn-text { border: 0; background: none; padding: 0; margin-top: 4px; color: var(--info); cursor: pointer; text-decoration: underline; font-size: 14px; font-weight: 500; }
 .icon-btn { border: 0; background: transparent; cursor: pointer; font-size: 18px; line-height: 1; padding: 6px; border-radius: var(--r); color: inherit; }
 .icon-btn:hover { background: rgba(17, 17, 17, .08); }
