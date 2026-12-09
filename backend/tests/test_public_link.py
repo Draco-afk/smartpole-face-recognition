@@ -181,7 +181,12 @@ def test_tunnel_hides_camera_addresses(client, seeded, token):
     assert any(c["rtsp_url"] for c in on_laptop)
 
 
-@pytest.mark.parametrize("path", ["/media/faces/%2e%2e/snapshots/a_face.jpg", "/media/faces/..%5Csnapshots%5Ca_face.jpg"])
+@pytest.mark.parametrize("path", [
+    "/media/faces/%2e%2e/snapshots/a_face.jpg", "/media/faces/..%5Csnapshots%5Ca_face.jpg",
+    # Windows drive letters: Starlette joins faces + "C:" into "C:snapshots", which lands next to faces/
+    "/media/faces/C:/snapshots/a_face.jpg", "/media/faces/C:snapshots/a_face.jpg",
+    "/media/faces/c:/snapshots/a_face.jpg", "/media/faces/C%3A/snapshots/a_face.jpg",
+])
 def test_face_photo_token_cannot_climb_to_camera_images(client, seeded, token, media_dir, path):
     (media_dir / "snapshots" / "a_face.jpg").write_bytes(b"JPEG cam")
     assert client.get(f"{path}?token={token('security')}", headers=TUNNEL).status_code == 403

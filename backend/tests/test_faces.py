@@ -117,3 +117,40 @@ def test_simulator_no_longer_needs_haar():
 @needs_model
 def test_face_boxes_blank_frame():
     assert faces.face_boxes(np.full((H, W, 3), 128, np.uint8)) == []
+
+
+@needs_model
+def test_detect_is_safe_from_two_threads():
+    # laptop (landscape) and phone (portrait) scanning at once share one YuNet instance
+    import threading
+    errors = []
+
+    def run(shape):
+        img = np.full(shape, 128, np.uint8)
+        for _ in range(60):
+            try:
+                faces.detect(img)
+            except Exception as e:  # cv2.error "Size does not match" without a lock
+                errors.append(e)
+
+    threads = [threading.Thread(target=run, args=(s,)) for s in ((360, 640, 3), (640, 480, 3))]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert errors == []
+
+
+def test_tiny_second_box_is_not_a_second_person():
+    # YuNet adds small false boxes on big photos; a box under a third of the main face is ignored
+    v = judge(rows(row(220, 140, 200, 200), row(10, 10, 40, 40)), noise(60, 200))
+    assert v.reason != "พบมากกว่าหนึ่งใบหน้า ให้มีคนเดียวในกล้อง"
+
+
+def test_check_jpeg_shrinks_big_photos_before_detecting(monkeypatch):
+    # YuNet misses faces wider than ~300-400 px: a 4000 px phone photo must be judged at scan size
+    seen = []
+    monkeypatch.setattr(faces, "detect", lambda img: seen.append(img.shape) or np.empty((0, 15), np.float32))
+    ok, jpg = cv2.imencode(".jpg", np.full((3000, 4000, 3), 128, np.uint8))
+    assert check_jpeg(jpg.tobytes()).reason == "ไม่พบใบหน้า ให้หันหน้าเข้ากล้อง"
+    assert max(seen[0][:2]) <= 640

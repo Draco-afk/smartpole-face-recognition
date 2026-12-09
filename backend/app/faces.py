@@ -4,6 +4,7 @@ YuNet only decides whether a frame is good enough to enrol. The face vector itse
 team's YOLO + ArcFace in ai_pipeline.py, so enrolment and recognition crop faces the same way.
 """
 import math
+import threading
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
@@ -18,6 +19,7 @@ MAX_NOSE_OFFSET = 0.15   # nose distance from the eyes' midpoint, as a share of 
 MAX_TILT_DEG = 15
 BRIGHT_MIN, BRIGHT_MAX = 60, 200
 SHARP_MIN = 40.0         # variance of the Laplacian on the face
+CHECK_SIZE = 640         # longest side judged; the scan already sends 640 px frames
 
 NO_FACE = "ไม่พบใบหน้า ให้หันหน้าเข้ากล้อง"
 MANY_FACES = "พบมากกว่าหนึ่งใบหน้า ให้มีคนเดียวในกล้อง"
@@ -44,12 +46,16 @@ def load_detector():
     return cv2.FaceDetectorYN.create("onnx", data, np.empty(0, np.uint8), (320, 320), SCORE_MIN)
 
 
+_detector_lock = threading.Lock()  # one YuNet instance: setInputSize + detect must not interleave between requests
+
+
 def detect(img_bgr: np.ndarray) -> np.ndarray:
     """YuNet detections, one row per face: x, y, w, h, right eye, left eye, nose, 2 mouth corners, score."""
     det = load_detector()
     h, w = img_bgr.shape[:2]
-    det.setInputSize((w, h))
-    _, found = det.detect(img_bgr)
+    with _detector_lock:
+        det.setInputSize((w, h))
+        _, found = det.detect(img_bgr)
     return found if found is not None else np.empty((0, 15), np.float32)
 
 
@@ -57,6 +63,7 @@ def judge(rows: np.ndarray, gray: np.ndarray) -> Verdict:
     """Is this frame good enough to enrol? The first failed rule is the message the person sees."""
     if len(rows) == 0:
         return Verdict(False, NO_FACE)
+    rows = rows[rows[:, 2] >= rows[:, 2].max() / 3]  # small false boxes beside the main face are not people
     if len(rows) > 1:
         return Verdict(False, MANY_FACES)
     x, y, w, h = rows[0][:4]
@@ -87,6 +94,9 @@ def check_jpeg(data: bytes) -> Verdict:
     img = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR) if data else None
     if img is None:
         return Verdict(False, NOT_IMAGE)
+    scale = CHECK_SIZE / max(img.shape[:2])
+    if scale < 1:  # YuNet misses faces wider than ~300-400 px, so judge phone photos at scan size
+        img = cv2.resize(img, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
     return judge(detect(img), cv2.cvtColor(img, cv2.COLOR_BGR2GRAY))
 
 

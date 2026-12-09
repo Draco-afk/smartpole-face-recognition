@@ -4,6 +4,7 @@ The laptop (loopback address, no Cloudflare headers) gets the whole app. Everyon
 no admin account, no camera images, no pipeline input. Real face images never leave the laptop (PDPA).
 """
 import json
+import re
 from collections.abc import Callable
 from contextvars import ContextVar
 from urllib.parse import parse_qs
@@ -16,7 +17,8 @@ CLOUDFLARE = (b"cf-connecting-ip", b"cf-ray")    # Cloudflare's edge sets these;
 # camera images, and camera addresses (an rtsp:// address often carries the camera's user name and password).
 # Watchlist photos (photo_url) are shown through the link since 10 Dec (user's choice); they need ?token=.
 IMAGE_KEYS = {"snapshot_url", "frame_url", "rtsp_url"}
-FACE_PHOTOS = "/media/faces/"
+# only a plain file name directly inside faces/: no "..", no "\\", no Windows drive letter ("C:")
+FACE_PHOTO = re.compile(r"/media/faces/[A-Za-z0-9_-][A-Za-z0-9_.-]*")
 LOCAL_ONLY = "ใช้ได้เฉพาะบนเครื่องที่ติดตั้งระบบ"
 BLOCKED_PREFIXES = ("/media/", "/api/ingest/", "/docs", "/redoc", "/openapi.json")
 
@@ -82,7 +84,7 @@ class _StripImages:
 def face_photo(scope, token_ok: Callable[[str], bool] | None) -> bool:
     """A watchlist photo asked for with a valid login token (an <img> cannot send the Authorization header)."""
     path = scope["path"]
-    if not token_ok or not path.startswith(FACE_PHOTOS) or ".." in path or "\\" in path:
+    if not token_ok or not FACE_PHOTO.fullmatch(path) or ".." in path:
         return False  # no climbing out of faces/ into the camera images next to it
     token = parse_qs(scope.get("query_string", b"").decode()).get("token", [""])[0]
     return bool(token) and token_ok(token)
