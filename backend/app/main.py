@@ -3,6 +3,7 @@ import base64
 import csv
 import io
 import json
+import mimetypes
 import uuid
 from datetime import date, datetime, time, timedelta
 
@@ -14,7 +15,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from . import config
+from . import config, push
 from .db import Base, SessionLocal, engine, get_db
 from .frames import frames
 from .matching import index, normalize
@@ -26,7 +27,11 @@ Base.metadata.create_all(engine)
 
 app = FastAPI(title="Smart Pole Face Recognition API", version="1.0.0")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+# Windows can map .js to text/plain in its registry, and browsers refuse a service worker served that way
+mimetypes.add_type("application/javascript", ".js")
+mimetypes.add_type("application/manifest+json", ".webmanifest")
 app.mount("/media", StaticFiles(directory=config.MEDIA_DIR), name="media")
+app.include_router(push.router)  # before the SPA catch-all at the bottom, which would answer /api/push/* otherwise
 
 ADMIN = require_roles("admin")
 VIEWERS = require_roles("admin", "executive", "security")

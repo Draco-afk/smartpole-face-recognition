@@ -40,6 +40,19 @@ def user_from_token(token: str, db: Session) -> User | None:
     return db.get(User, int(payload["sub"]))
 
 
+def token_expiry(token: str) -> datetime | None:
+    """When this login ends, as a naive local datetime (how the database stores times); None if invalid."""
+    try:
+        payload = jwt.decode(token, JWT_SECRET, algorithms=["HS256"])
+    except jwt.PyJWTError:
+        return None
+    return datetime.fromtimestamp(payload["exp"])
+
+
+def bearer_token(creds: HTTPAuthorizationCredentials | None = Depends(_bearer)) -> str:
+    return creds.credentials if creds else ""
+
+
 def current_user(creds: HTTPAuthorizationCredentials | None = Depends(_bearer), db: Session = Depends(get_db)) -> User:
     user = user_from_token(creds.credentials, db) if creds else None
     if not user:

@@ -73,3 +73,17 @@ class PeopleCount(Base):
     direction: Mapped[str] = mapped_column(String(3))  # in | out
     track_id: Mapped[str] = mapped_column(String(40))
     counted_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now, index=True)
+
+
+class PushSubscription(Base):
+    """One phone/browser that asked for Push. Lives only as long as the login that created it."""
+    __tablename__ = "push_subscriptions"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.user_id"), index=True)
+    endpoint: Mapped[str] = mapped_column(String(500), unique=True)
+    p256dh: Mapped[str] = mapped_column(String(200))
+    auth: Mapped[str] = mapped_column(String(100))
+    categories: Mapped[str] = mapped_column(String(20), default="blacklist")  # "blacklist" | "blacklist,vip"
+    user_agent: Mapped[str] = mapped_column(String(200), default="")
+    expires_at: Mapped[datetime] = mapped_column(DateTime)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)

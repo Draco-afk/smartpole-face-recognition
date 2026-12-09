@@ -17,6 +17,12 @@ MATCH_THRESHOLD = float(os.getenv("MATCH_THRESHOLD", "0.45"))   # cosine similar
 ALERT_COOLDOWN_SEC = int(os.getenv("ALERT_COOLDOWN_SEC", "300"))  # no repeat alert for same person
 CAMERA_OFFLINE_SEC = int(os.getenv("CAMERA_OFFLINE_SEC", "60"))   # heartbeat timeout
 
+# Web Push (VAPID). Empty env -> keys are generated once into VAPID_FILE (git-ignored).
+VAPID_PUBLIC_KEY = os.getenv("VAPID_PUBLIC_KEY", "")
+VAPID_PRIVATE_KEY = os.getenv("VAPID_PRIVATE_KEY", "")
+VAPID_SUBJECT = os.getenv("VAPID_SUBJECT", "https://smartpole.local")
+VAPID_FILE = BASE_DIR / "vapid.json"
+
 MEDIA_DIR.mkdir(exist_ok=True)
 (MEDIA_DIR / "faces").mkdir(exist_ok=True)
 (MEDIA_DIR / "snapshots").mkdir(exist_ok=True)
