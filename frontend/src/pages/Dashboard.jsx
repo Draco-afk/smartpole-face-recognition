@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { api, fmtAgo, fmtDateLong, fmtNum, shiftISO, todayISO } from "../api";
-import { useLive } from "../live";
+import { fmtAgo, fmtDateLong, fmtNum, shiftISO, todayISO } from "../api";
+import { useDashboard } from "../dashboardState";
 import { HourlyMirror } from "../components/Charts";
 import AlertTicket from "../components/AlertTicket";
 import { Empty } from "../components/ui";
@@ -49,43 +49,7 @@ function CameraTile({ c }) {
 
 export default function Dashboard() {
   const [day, setDay] = useState(todayISO());
-  const [data, setData] = useState(null);
-  const [error, setError] = useState("");
-  const isToday = day === todayISO();
-
-  const load = useCallback(() => {
-    api(`/api/dashboard?d=${day}`).then((d) => { setData(d); setError(""); }).catch((e) => setError(e.message));
-  }, [day]);
-  useEffect(() => { load(); }, [load]);
-
-  // keep "today" live; camera status refreshes every 30 s
-  useEffect(() => {
-    if (!isToday) return;
-    const t = setInterval(load, 30000);
-    return () => clearInterval(t);
-  }, [isToday, load]);
-
-  useLive("count", (e) => {
-    if (!isToday) return;
-    setData((d) => d && {
-      ...d, in: e.in, out: e.out, inside: e.inside,
-      hourly: d.hourly.map((h) => (h.hour === e.hour ? { ...h, [e.direction]: h[e.direction] + 1 } : h)),
-      cameras: d.cameras.map((c) => (c.camera_id === e.camera_id ? { ...c, count: c.count + 1, status: "online", last_seen: new Date().toISOString() } : c)),
-    });
-  });
-  useLive("alert", (a) => {
-    if (!isToday) return;
-    setData((d) => d && {
-      ...d, latest_alerts: [a, ...d.latest_alerts].slice(0, 8),
-      alerts: { ...d.alerts, [a.person.category]: d.alerts[a.person.category] + 1, pending: d.alerts.pending + 1 },
-    });
-  });
-  useLive("alert_ack", (a) => {
-    setData((d) => d && {
-      ...d, latest_alerts: d.latest_alerts.map((x) => (x.alert_id === a.alert_id ? a : x)),
-      alerts: { ...d.alerts, pending: Math.max(0, d.alerts.pending - (d.latest_alerts.some((x) => x.alert_id === a.alert_id && !x.is_acknowledged) ? 1 : 0)) },
-    });
-  });
+  const { data, error, isToday } = useDashboard(day);
 
   if (error && !data) return <Empty title="โหลดแดชบอร์ดไม่สำเร็จ">{error}</Empty>;
   if (!data) return <p className="loading">กำลังโหลดข้อมูล…</p>;
