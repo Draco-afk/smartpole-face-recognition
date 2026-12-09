@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { api, fmtAgo, fmtDateTime } from "../api";
+import { fmtAgo, fmtDateTime } from "../api";
+import { ackAlert } from "../ackAlert";
 import { Avatar, Tag } from "./ui";
 import AlertDetail, { FaceThumb } from "./AlertDetail";
 
@@ -8,7 +9,7 @@ export default function AlertTicket({ alert: a, compact = false, onAck }) {
   const [open, setOpen] = useState(false);
   const ack = async () => {
     setBusy(true);
-    try { onAck?.(await api(`/api/alerts/${a.alert_id}/ack`, { method: "POST" })); } finally { setBusy(false); }
+    try { await ackAlert(a.alert_id, onAck); } finally { setBusy(false); }
   };
   return (
     <article className={`ticket ticket-${a.person.category} ${a.is_acknowledged ? "ticket-done" : ""}`}>
