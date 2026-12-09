@@ -1,13 +1,16 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useAuth } from "../App";
 import { api } from "../api";
 import { ErrorNote, Field } from "../components/ui";
+import { demoLine, loadPublicConfig } from "../publicConfig";
 
 export default function Login() {
   const { login } = useAuth();
   const [form, setForm] = useState({ username: "", password: "" });
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [demo, setDemo] = useState("");
+  useEffect(() => { loadPublicConfig().then((c) => setDemo(demoLine(c?.demo_logins))); }, []);
 
   const submit = async (e) => {
     e.preventDefault();
@@ -61,7 +64,7 @@ export default function Login() {
           </Field>
           <ErrorNote error={error} />
           <button className="btn btn-primary btn-block" disabled={busy}>{busy ? "กำลังเข้าสู่ระบบ…" : "เข้าสู่ระบบ"}</button>
-          <p className="login-demo">บัญชีทดลอง: admin / admin123, executive / exec123, security / security123</p>
+          {demo && <p className="login-demo">{demo}</p>}
         </form>
       </section>
     </div>

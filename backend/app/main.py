@@ -38,6 +38,26 @@ VIEWERS = require_roles("admin", "executive", "security")
 EXEC_OR_ADMIN = require_roles("admin", "executive")
 
 
+def not_in_demo():
+    """The public demo keeps face photos and accounts as seeded: no real faces online, nobody locked out."""
+    if config.DEMO_MODE:
+        raise HTTPException(403, "ปิดไว้ในเว็บสาธิต")
+
+
+NOT_IN_DEMO = [Depends(not_in_demo)]
+
+
+# ---------------------------------------------------------------- public
+@app.get("/api/public-config")
+def public_config():
+    """What the login page may show before anyone signs in. The demo hides the admin account."""
+    roles = ("executive", "security") if config.DEMO_MODE else ("admin", "executive", "security")
+    return {
+        "demo_mode": config.DEMO_MODE,
+        "demo_logins": [{"role": r, "username": r, "password": config.SEED_PASSWORDS[r]} for r in roles],
+    }
+
+
 # ---------------------------------------------------------------- helpers
 def day_range(d: date) -> tuple[datetime, datetime]:
     start = datetime.combine(d, time.min)
@@ -263,7 +283,7 @@ def delete_person(person_id: int, db: Session = Depends(get_db), _: User = Depen
     return {"ok": True}
 
 
-@app.post("/api/persons/{person_id}/photo")
+@app.post("/api/persons/{person_id}/photo", dependencies=NOT_IN_DEMO)
 async def upload_photo(person_id: int, file: UploadFile = File(...), db: Session = Depends(get_db), _: User = Depends(ADMIN)):
     p = db.get(Person, person_id)
     if not p:
@@ -326,7 +346,7 @@ def list_users(db: Session = Depends(get_db), _: User = Depends(ADMIN)):
     return [user_out(u) for u in db.query(User).order_by(User.user_id)]
 
 
-@app.post("/api/users")
+@app.post("/api/users", dependencies=NOT_IN_DEMO)
 def create_user(body: UserIn, db: Session = Depends(get_db), _: User = Depends(ADMIN)):
     if not body.password or len(body.password) < 6:
         raise HTTPException(400, "รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร")
@@ -338,7 +358,7 @@ def create_user(body: UserIn, db: Session = Depends(get_db), _: User = Depends(A
     return user_out(u)
 
 
-@app.put("/api/users/{user_id}")
+@app.put("/api/users/{user_id}", dependencies=NOT_IN_DEMO)
 def update_user(user_id: int, body: UserIn, db: Session = Depends(get_db), me_: User = Depends(ADMIN)):
     u = db.get(User, user_id)
     if not u:
@@ -354,7 +374,7 @@ def update_user(user_id: int, body: UserIn, db: Session = Depends(get_db), me_: 
     return user_out(u)
 
 
-@app.delete("/api/users/{user_id}")
+@app.delete("/api/users/{user_id}", dependencies=NOT_IN_DEMO)
 def delete_user(user_id: int, db: Session = Depends(get_db), me_: User = Depends(ADMIN)):
     if user_id == me_.user_id:
         raise HTTPException(400, "ไม่สามารถลบบัญชีที่กำลังใช้งานอยู่")

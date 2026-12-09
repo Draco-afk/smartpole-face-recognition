@@ -8,7 +8,7 @@ from datetime import date, datetime, timedelta
 
 import shutil
 
-from app.config import DATABASE_URL, MEDIA_DIR
+from app.config import DATABASE_URL, MEDIA_DIR, SEED_PASSWORDS
 from app.db import Base, SessionLocal, engine
 from app.fakevec import person_vector
 from app.matching import normalize
@@ -31,9 +31,9 @@ db = SessionLocal()
 rng = random.Random(2569)
 
 users = [
-    User(username="admin", full_name="ผู้ดูแลระบบ", role="admin", password_hash=hash_password("admin123")),
-    User(username="executive", full_name="ผู้บริหาร (ทดสอบ)", role="executive", password_hash=hash_password("exec123")),
-    User(username="security", full_name="เจ้าหน้าที่ รปภ. (ทดสอบ)", role="security", password_hash=hash_password("security123")),
+    User(username="admin", full_name="ผู้ดูแลระบบ", role="admin", password_hash=hash_password(SEED_PASSWORDS["admin"])),
+    User(username="executive", full_name="ผู้บริหาร (ทดสอบ)", role="executive", password_hash=hash_password(SEED_PASSWORDS["executive"])),
+    User(username="security", full_name="เจ้าหน้าที่ รปภ. (ทดสอบ)", role="security", password_hash=hash_password(SEED_PASSWORDS["security"])),
 ]
 db.add_all(users)
 
@@ -114,6 +114,8 @@ for back in range(13, -1, -1):
 
 db.commit()
 print("สร้างข้อมูลตัวอย่างเรียบร้อย")
-print("  admin / admin123        (ผู้ดูแลระบบ)")
-print("  executive / exec123     (ผู้บริหาร)")
-print("  security / security123  (เจ้าหน้าที่ รปภ.)")
+DEFAULTS = {"admin": "admin123", "executive": "exec123", "security": "security123"}
+for role, label in (("admin", "ผู้ดูแลระบบ"), ("executive", "ผู้บริหาร"), ("security", "เจ้าหน้าที่ รปภ.")):
+    # a password set through SEED_*_PASSWORD stays out of the log
+    pw = SEED_PASSWORDS[role] if SEED_PASSWORDS[role] == DEFAULTS[role] else "(ตามค่าที่ตั้งไว้)"
+    print(f"  {role} / {pw}  ({label})")
