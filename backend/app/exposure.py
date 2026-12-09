@@ -4,15 +4,19 @@ The laptop (loopback address, no Cloudflare headers) gets the whole app. Everyon
 no admin account, no camera images, no pipeline input. Real face images never leave the laptop (PDPA).
 """
 import json
+from collections.abc import Callable
 from contextvars import ContextVar
+from urllib.parse import parse_qs
 
 from starlette.datastructures import MutableHeaders
 from starlette.responses import JSONResponse
 
 LOOPBACK = {"127.0.0.1", "::1", "localhost"}
 CLOUDFLARE = (b"cf-connecting-ip", b"cf-ray")    # Cloudflare's edge sets these; a visitor cannot remove them
-# camera images, and camera addresses (an rtsp:// address often carries the camera's user name and password)
-IMAGE_KEYS = {"snapshot_url", "frame_url", "photo_url", "rtsp_url"}
+# camera images, and camera addresses (an rtsp:// address often carries the camera's user name and password).
+# Watchlist photos (photo_url) are shown through the link since 10 Dec (user's choice); they need ?token=.
+IMAGE_KEYS = {"snapshot_url", "frame_url", "rtsp_url"}
+FACE_PHOTOS = "/media/faces/"
 LOCAL_ONLY = "ใช้ได้เฉพาะบนเครื่องที่ติดตั้งระบบ"
 BLOCKED_PREFIXES = ("/media/", "/api/ingest/", "/docs", "/redoc", "/openapi.json")
 
@@ -75,11 +79,21 @@ class _StripImages:
         await self.send({"type": "http.response.body", "body": body})
 
 
-class PublicLinkMiddleware:
-    """Marks each request as laptop or public; for public ones, blocks images, pipeline and API docs."""
+def face_photo(scope, token_ok: Callable[[str], bool] | None) -> bool:
+    """A watchlist photo asked for with a valid login token (an <img> cannot send the Authorization header)."""
+    path = scope["path"]
+    if not token_ok or not path.startswith(FACE_PHOTOS) or ".." in path or "\\" in path:
+        return False  # no climbing out of faces/ into the camera images next to it
+    token = parse_qs(scope.get("query_string", b"").decode()).get("token", [""])[0]
+    return bool(token) and token_ok(token)
 
-    def __init__(self, app):
+
+class PublicLinkMiddleware:
+    """Marks each request as laptop or public; for public ones, blocks camera images, pipeline and API docs."""
+
+    def __init__(self, app, media_token_ok: Callable[[str], bool] | None = None):
         self.app = app
+        self.media_token_ok = media_token_ok
 
     async def __call__(self, scope, receive, send):
         if scope["type"] not in ("http", "websocket"):
@@ -88,6 +102,8 @@ class PublicLinkMiddleware:
         token = _public.set(is_public(scope))
         try:
             if not public() or scope["type"] == "websocket":   # sockets check public() themselves
+                await self.app(scope, receive, send)
+            elif face_photo(scope, self.media_token_ok):
                 await self.app(scope, receive, send)
             elif blocked(scope["path"]):
                 await JSONResponse({"detail": LOCAL_ONLY}, 403)(scope, receive, send)

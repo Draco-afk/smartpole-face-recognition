@@ -16,6 +16,12 @@ export const session = {
   },
 };
 
+/** Face photo links carry the login token: through the public link an <img> cannot send the Authorization header. */
+export function withToken(url, token = session.token) {
+  if (!url || !token || !url.startsWith("/media/")) return url;
+  return `${url}${url.includes("?") ? "&" : "?"}token=${encodeURIComponent(token)}`;
+}
+
 export async function api(path, { method = "GET", body, form } = {}) {
   const headers = {};
   if (session.token) headers.Authorization = `Bearer ${session.token}`;

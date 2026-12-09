@@ -28,8 +28,15 @@ Base.metadata.create_all(engine)
 
 app = FastAPI(title="Smart Pole Face Recognition API", version="1.0.0")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+def media_token_ok(token: str) -> bool:
+    """Watchlist photos through the link: any logged-in account except admin (which is laptop-only)."""
+    with SessionLocal() as db:
+        user = user_from_token(token, db)
+        return bool(user) and user.role != "admin"
+
+
 # requests from the public link or other machines: no admin, no camera images, no pipeline input
-app.add_middleware(exposure.PublicLinkMiddleware)
+app.add_middleware(exposure.PublicLinkMiddleware, media_token_ok=media_token_ok)
 # Windows can map .js to text/plain in its registry, and browsers refuse a service worker served that way
 mimetypes.add_type("application/javascript", ".js")
 mimetypes.add_type("application/manifest+json", ".webmanifest")

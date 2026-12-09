@@ -76,12 +76,27 @@ def test_tunnel_admin_still_cannot_upload(client, seeded, token, db, monkeypatch
 
 
 # ---------------------------------------------------------------- no camera images leave the laptop
-def test_tunnel_gets_alerts_without_image_links(client, alert_with_images, token):
+def test_tunnel_gets_alerts_without_camera_images(client, alert_with_images, token):
     item = client.get("/api/alerts", headers=auth(token("security"), TUNNEL)).json()["items"][0]
     assert item["snapshot_url"] is None
     assert item["frame_url"] is None
-    assert item["person"]["photo_url"] is None
-    assert item["person"]["full_name"] == "Blacklist One"  # the text is all still there
+    # the watchlist photo is shown through the link (user's choice, 10 Dec); it loads with ?token= below
+    assert item["person"]["photo_url"] == "/media/faces/1_registered.jpg"
+    assert item["person"]["full_name"] == "Blacklist One"
+
+
+@pytest.mark.parametrize("who,status", [(None, 403), ("garbage", 403), ("admin", 403), ("security", 200), ("executive", 200)])
+def test_tunnel_face_photo_needs_token(client, seeded, token, media_dir, who, status):
+    (media_dir / "faces" / "1_registered.jpg").write_bytes(b"JPEG face")
+    tok = None if who is None else ("garbage" if who == "garbage" else token(who))
+    url = "/media/faces/1_registered.jpg" + (f"?token={tok}" if tok else "")
+    assert client.get(url, headers=TUNNEL).status_code == status
+
+
+def test_tunnel_camera_images_stay_blocked_with_token(client, seeded, token, media_dir):
+    (media_dir / "snapshots" / "a_face.jpg").write_bytes(b"JPEG cam")
+    r = client.get(f"/media/snapshots/a_face.jpg?token={token('security')}", headers=TUNNEL)
+    assert r.status_code == 403
 
 
 def test_laptop_still_gets_image_links(client, alert_with_images, token):
@@ -142,7 +157,7 @@ def test_hub_strips_images_only_for_public_sockets():
     asyncio.run(run())
     assert laptop.got[0]["data"]["snapshot_url"] == "/media/a.jpg"
     assert phone.got[0]["data"]["snapshot_url"] is None
-    assert phone.got[0]["data"]["person"] == {"photo_url": None, "full_name": "X"}
+    assert phone.got[0]["data"]["person"] == {"photo_url": "/media/p.jpg", "full_name": "X"}
 
 
 # ---------------------------------------------------------------- the login secret
@@ -164,3 +179,9 @@ def test_tunnel_hides_camera_addresses(client, seeded, token):
     on_laptop = client.get("/api/cameras", headers=auth).json()
     assert through_link and all(c["rtsp_url"] is None for c in through_link)
     assert any(c["rtsp_url"] for c in on_laptop)
+
+
+@pytest.mark.parametrize("path", ["/media/faces/%2e%2e/snapshots/a_face.jpg", "/media/faces/..%5Csnapshots%5Ca_face.jpg"])
+def test_face_photo_token_cannot_climb_to_camera_images(client, seeded, token, media_dir, path):
+    (media_dir / "snapshots" / "a_face.jpg").write_bytes(b"JPEG cam")
+    assert client.get(f"{path}?token={token('security')}", headers=TUNNEL).status_code == 403
