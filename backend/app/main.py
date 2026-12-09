@@ -607,9 +607,12 @@ async def ingest_frame(camera_id: int, request: Request):
 
 @app.get("/api/ingest/watchlist", dependencies=[Depends(pipeline_key)])
 def ingest_watchlist(db: Session = Depends(get_db)):
-    """Persons the pipeline may need to enrol (embedding_count == 0 means a photo is waiting for a vector)."""
+    """Persons the pipeline may need to enrol (embedding_count == 0 means a photo is waiting for a vector).
+    photo_urls: every image of the current set (a live scan keeps up to 5); the pipeline averages their vectors."""
+    def urls(p: Person) -> list[str]:
+        return [media_url(i.path) for i in p.images] or ([media_url(p.photo_path)] if p.photo_path else [])
     return [{"person_id": p.person_id, "category": p.category, "photo_url": media_url(p.photo_path),
-             "embedding_count": len(p.embeddings)} for p in db.query(Person)]
+             "photo_urls": urls(p), "embedding_count": len(p.embeddings)} for p in db.query(Person)]
 
 
 @app.post("/api/ingest/embedding", dependencies=[Depends(pipeline_key)])

@@ -185,3 +185,26 @@ def test_demo_mode_still_blocks_face_upload(client, seeded, token, db, media_dir
     assert scan(client, pid, h).status_code == 403
     one = {"file": ("f.jpg", b"good\x10", "image/jpeg")}
     assert client.post(f"/api/persons/{pid}/photo", files=one, data={"consent": "true"}, headers=h).status_code == 403
+
+
+# ---------------------------------------------------------------- what the AI pipeline sees
+def watchlist(client):
+    return {p["person_id"]: p for p in client.get("/api/ingest/watchlist", headers={"X-API-Key": config.PIPELINE_API_KEY}).json()}
+
+
+def test_watchlist_lists_every_scanned_image(client, seeded, token, db, media_dir, fake_check):
+    pid = blacklist_id(db)
+    assert scan(client, pid, auth(token("executive"))).status_code == 200
+    item = watchlist(client)[pid]
+    paths = [i.path for i in db.get(Person, pid).images]
+    assert item["photo_urls"] == [f"/media/{x}" for x in paths]
+    assert item["embedding_count"] == 0
+
+
+def test_watchlist_falls_back_to_photo_url(client, seeded, db):
+    old, empty = db.query(Person).order_by(Person.person_id).all()[:2]
+    old.photo_path = "faces/1_registered.jpg"
+    db.commit()
+    items = watchlist(client)
+    assert items[old.person_id]["photo_urls"] == ["/media/faces/1_registered.jpg"]
+    assert items[empty.person_id]["photo_urls"] == []

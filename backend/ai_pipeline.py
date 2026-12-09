@@ -21,7 +21,7 @@ import onnxruntime as ort
 from ultralytics import YOLO
 
 from app.config import PIPELINE_API_KEY
-from pipeline_client import SmartPoleClient
+from pipeline_client import SmartPoleClient, average_embedding
 
 MODELS = Path(__file__).parent / "models"
 COLORS = {"unknown": (140, 214, 64), "blacklist": (70, 40, 232), "vip": (60, 190, 242)}  # BGR
@@ -53,21 +53,32 @@ def square_crop(frame: np.ndarray, box, margin: float = 0.15) -> np.ndarray:
     return frame[ya:yb, xa:xb]
 
 
+def embed_image(url: str, detector: YOLO, embed: FaceEmbedder):
+    """ArcFace vector of the biggest face in one watchlist image, or None when YOLO finds no face."""
+    raw = httpx.get(url, timeout=10).content
+    img = cv2.imdecode(np.frombuffer(raw, np.uint8), cv2.IMREAD_COLOR)
+    boxes = detector.predict(img, conf=0.4, verbose=False)[0].boxes.xyxy.cpu().numpy() if img is not None else []
+    if len(boxes) == 0:
+        return None
+    biggest = max(boxes, key=lambda b: (b[2] - b[0]) * (b[3] - b[1]))
+    return embed(square_crop(img, biggest))
+
+
 def enrol_pending(sp: SmartPoleClient, base_url: str, detector: YOLO, embed: FaceEmbedder, skipped: set):
-    """Create face vectors for watchlist persons who have a photo but no vector yet."""
+    """Create one face vector per watchlist person whose images have none yet: the average over a live scan's
+    frames (or the single uploaded photo). skipped holds (person, photo) pairs, so a re-scan is tried again."""
     for p in sp.pending_enrolment():
-        if p["person_id"] in skipped:
+        key = (p["person_id"], p["photo_url"])
+        if key in skipped:
             continue
-        raw = httpx.get(base_url + p["photo_url"], timeout=10).content
-        img = cv2.imdecode(np.frombuffer(raw, np.uint8), cv2.IMREAD_COLOR)
-        boxes = detector.predict(img, conf=0.4, verbose=False)[0].boxes.xyxy.cpu().numpy() if img is not None else []
-        if len(boxes) == 0:
-            print(f"[enrol] person {p['person_id']}: no face found in the uploaded photo, skipped", flush=True)
-            skipped.add(p["person_id"])
+        urls = p.get("photo_urls") or [p["photo_url"]]
+        vectors = [v for v in (embed_image(base_url + u, detector, embed) for u in urls) if v is not None]
+        if not vectors:
+            print(f"[enrol] person {p['person_id']}: no face found in the uploaded images, skipped", flush=True)
+            skipped.add(key)
             continue
-        biggest = max(boxes, key=lambda b: (b[2] - b[0]) * (b[3] - b[1]))
-        sp.enroll(p["person_id"], embed(square_crop(img, biggest)))
-        print(f"[enrol] person {p['person_id']}: face vector created", flush=True)
+        sp.enroll(p["person_id"], average_embedding(vectors), image_path=urls[0])
+        print(f"[enrol] person {p['person_id']}: face vector from {len(vectors)} images", flush=True)
 
 
 def main():

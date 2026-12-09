@@ -10,11 +10,23 @@ Usage inside your camera loop:
     sp.count(camera_id, "in", track_id)                      # when a track crosses the virtual line
     result = sp.face(camera_id, track_id, embedding, face_crop_bgr, annotated_bgr)  # once per confirmed face
     sp.enroll(person_id, embedding)                          # after computing a vector for a watchlist photo
+    average_embedding([v1, v2, ...])                         # one vector from a live scan's frames
     sp.pending_enrolment()                                   # persons with a photo but no vector yet
 """
 import base64
+import math
+from collections.abc import Sequence
 
 import httpx
+
+
+def average_embedding(vectors: list[Sequence[float]]) -> list[float]:
+    """Mean of several face vectors of one person, scaled back to unit length (cosine matching expects it)."""
+    if not vectors:
+        raise ValueError("no vectors to average")
+    mean = [sum(col) / len(vectors) for col in zip(*vectors)]
+    norm = math.sqrt(sum(x * x for x in mean)) or 1.0
+    return [x / norm for x in mean]
 
 
 def _jpeg(img_bgr, quality: int = 80) -> bytes:
