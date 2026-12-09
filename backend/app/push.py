@@ -18,7 +18,7 @@ from pydantic import BaseModel, Field, field_validator
 from sqlalchemy.orm import Session
 
 from . import config
-from .db import get_db
+from .db import SessionLocal, get_db
 from .models import PushSubscription, User
 from .security import bearer_token, require_roles, token_expiry
 
@@ -67,6 +67,51 @@ def send_one(sub: PushSubscription, payload: dict) -> int:
         return r.status_code
     except WebPushException as e:
         return e.response.status_code if e.response is not None else 0
+
+
+TITLES = {"blacklist": "พบบุคคลในรายชื่อ Blacklist", "vip": "บุคคลสำคัญ (VIP) มาถึง"}
+
+
+def build_payload(alert: dict) -> dict:
+    """What the lock screen shows. Text only: no /media links, so no face leaves through the push service."""
+    at = alert["detected_at"]
+    if isinstance(at, str):
+        at = datetime.fromisoformat(at)
+    cat = alert["person"]["category"]
+    aid = alert["alert_id"]
+    return {"title": TITLES[cat], "body": f"{alert['person']['full_name']} · {alert['camera']['camera_name']} · {at:%H:%M} น.",
+            "url": f"/m/alerts/{aid}", "tag": f"alert-{aid}", "category": cat, "alert_id": aid}
+
+
+def _deliver(db: Session, subs: list[PushSubscription], payload: dict) -> int:
+    """Send to each subscription; drop the ones the browser has thrown away. Returns how many were accepted."""
+    sent = 0
+    for s in subs:
+        try:
+            code = send_one(s, payload)
+        except Exception:
+            log.exception("push to %s… failed", s.endpoint[:60])
+            continue
+        if code in (404, 410):  # the browser dropped this subscription
+            db.delete(s)
+        elif 200 <= code < 300:
+            sent += 1
+        else:
+            log.warning("push service answered %s for %s…", code, s.endpoint[:60])
+    db.commit()
+    return sent
+
+
+def notify_alert(alert: dict) -> int:
+    """Background task after a new alert: Push it to every live subscription that wants this category. Never raises."""
+    try:
+        payload = build_payload(alert)
+        with SessionLocal() as db:
+            live = db.query(PushSubscription).filter(PushSubscription.expires_at > datetime.now()).all()
+            return _deliver(db, [s for s in live if payload["category"] in s.categories.split(",")], payload)
+    except Exception:
+        log.exception("notify_alert failed for alert %s", alert.get("alert_id"))
+        return 0
 
 
 # ---------------------------------------------------------------- API
@@ -136,12 +181,4 @@ def send_test(user: User = Depends(VIEWERS), db: Session = Depends(get_db)):
                                              PushSubscription.expires_at > datetime.now()).all()
     payload = {"title": "ทดสอบการแจ้งเตือน", "body": "โทรศัพท์เครื่องนี้จะได้รับการแจ้งเตือนแม้ปิดหน้าจอ",
                "url": "/m/me", "tag": "push-test", "category": "test"}
-    sent = 0
-    for s in subs:
-        code = send_one(s, payload)
-        if code in (404, 410):  # the browser dropped this subscription
-            db.delete(s)
-        elif 200 <= code < 300:
-            sent += 1
-    db.commit()
-    return {"sent": sent}
+    return {"sent": _deliver(db, subs, payload)}

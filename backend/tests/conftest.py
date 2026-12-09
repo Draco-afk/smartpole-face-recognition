@@ -24,7 +24,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 from app.db import Base, SessionLocal, engine  # noqa: E402
 from app.fakevec import person_vector  # noqa: E402
 from app.main import app  # noqa: E402
-from app.matching import index  # noqa: E402
+from app.matching import index, normalize  # noqa: E402
 from app.models import Camera, FaceEmbedding, Person, User  # noqa: E402
 from app.security import create_token, hash_password  # noqa: E402
 
@@ -43,7 +43,7 @@ def db():
 
 @pytest.fixture
 def seeded():
-    """Fresh tables with 3 users, 3 cameras, one Blacklist person (with a face) and one VIP."""
+    """Fresh tables with 3 users, 3 cameras, one Blacklist person (face = person_vector(1)) and one VIP (person_vector(2))."""
     Base.metadata.drop_all(engine)
     Base.metadata.create_all(engine)
     with SessionLocal() as s:
@@ -55,8 +55,10 @@ def seeded():
             Camera(camera_name="CAM 3", location="gate out", direction="out"),
         ])
         black = Person(full_name="Blacklist One", category="blacklist", note="")
-        black.embeddings.append(FaceEmbedding(vector=json.dumps(person_vector(1))))
-        s.add_all([black, Person(full_name="VIP One", category="vip", note="")])
+        black.embeddings.append(FaceEmbedding(vector=json.dumps(normalize(person_vector(1)))))
+        vip = Person(full_name="VIP One", category="vip", note="")
+        vip.embeddings.append(FaceEmbedding(vector=json.dumps(normalize(person_vector(2)))))
+        s.add_all([black, vip])
         s.commit()
     index.dirty = True
     yield

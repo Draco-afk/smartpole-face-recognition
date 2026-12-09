@@ -85,3 +85,96 @@ def test_test_push_503_without_pywebpush(client, seeded, token, monkeypatch):
     r = client.post("/api/push/test", headers=auth(token("security")))
     assert r.status_code == 503
     assert r.json()["detail"] == "ระบบแจ้งเตือนยังไม่พร้อมใช้งานบนเซิร์ฟเวอร์นี้"
+
+
+# ---------------------------------------------------------------- Task 11: Push on new alerts
+from app.config import PIPELINE_API_KEY  # noqa: E402
+from app.fakevec import person_vector  # noqa: E402
+from app.models import Alert, User  # noqa: E402
+
+PIPE = {"X-API-Key": PIPELINE_API_KEY}
+
+
+def add_sub(db, username: str, categories: str, expires_at: datetime | None = None, name: str | None = None) -> str:
+    endpoint = f"https://push.example.test/send/{name or username}"
+    user = db.query(User).filter_by(username=username).one()
+    db.add(PushSubscription(user_id=user.user_id, endpoint=endpoint, p256dh="k", auth="a", categories=categories,
+                            expires_at=expires_at or datetime.now() + timedelta(hours=1)))
+    db.commit()
+    return endpoint
+
+
+def face(client, person: int, camera_id: int = 1):
+    return client.post("/api/ingest/face", headers=PIPE,
+                       json={"camera_id": camera_id, "track_id": f"t{person}", "embedding": person_vector(person)})
+
+
+def record_sends(monkeypatch, status: int = 201) -> list:
+    from app import push
+    calls = []
+    monkeypatch.setattr(push, "send_one", lambda s, payload: calls.append((s.endpoint, payload)) or status)
+    return calls
+
+
+def test_payload_has_no_image_urls():
+    from app import push
+    alert = {"alert_id": 7, "similarity": 0.9, "detected_at": datetime(2026, 12, 9, 18, 54),
+             "snapshot_url": "/media/snapshots/a_face.jpg", "frame_url": "/media/snapshots/a_frame.jpg",
+             "person": {"full_name": "Blacklist One", "category": "blacklist", "photo_url": "/media/faces/p.jpg"},
+             "camera": {"camera_name": "CAM 1", "location": "gate left", "direction": "in"}}
+    p = push.build_payload(alert)
+    assert p == {"title": "พบบุคคลในรายชื่อ Blacklist", "body": "Blacklist One · CAM 1 · 18:54 น.",
+                 "url": "/m/alerts/7", "tag": "alert-7", "category": "blacklist", "alert_id": 7}
+    assert not any("/media/" in str(v) for v in p.values())
+
+
+def test_blacklist_alert_pushes_to_blacklist_subscribers(client, seeded, db, monkeypatch):
+    calls = record_sends(monkeypatch)
+    endpoint = add_sub(db, "security", "blacklist")
+    assert face(client, 1).json()["matched"] is True
+    assert [c[0] for c in calls] == [endpoint]
+    assert calls[0][1]["title"] == "พบบุคคลในรายชื่อ Blacklist"
+
+
+def test_vip_alert_skips_blacklist_only_subs(client, seeded, db, monkeypatch):
+    calls = record_sends(monkeypatch)
+    add_sub(db, "security", "blacklist")
+    wants_vip = add_sub(db, "executive", "blacklist,vip")
+    assert face(client, 2).json()["matched"] is True
+    assert [c[0] for c in calls] == [wants_vip]
+
+
+def test_expired_subscription_skipped(client, seeded, db, monkeypatch):
+    calls = record_sends(monkeypatch)
+    add_sub(db, "security", "blacklist", expires_at=datetime.now() - timedelta(minutes=1))
+    face(client, 1)
+    assert calls == []
+
+
+def test_gone_subscription_deleted(client, seeded, db, monkeypatch):
+    record_sends(monkeypatch, status=410)
+    endpoint = add_sub(db, "security", "blacklist")
+    face(client, 1)
+    db.expire_all()
+    assert db.query(PushSubscription).filter_by(endpoint=endpoint).count() == 0
+
+
+def test_push_failure_does_not_break_ingest(client, seeded, db, monkeypatch):
+    from app import push
+
+    def boom(s, payload):
+        raise RuntimeError("push service down")
+    monkeypatch.setattr(push, "send_one", boom)
+    add_sub(db, "security", "blacklist")
+    r = face(client, 1)
+    assert r.status_code == 200
+    assert r.json()["matched"] is True
+    assert db.query(Alert).count() == 1
+
+
+def test_cooldown_means_one_push(client, seeded, db, monkeypatch):
+    calls = record_sends(monkeypatch)
+    add_sub(db, "security", "blacklist")
+    face(client, 1, camera_id=1)
+    assert face(client, 1, camera_id=2).json()["reason"] == "cooldown"
+    assert len(calls) == 1

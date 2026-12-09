@@ -7,7 +7,7 @@ import mimetypes
 import uuid
 from datetime import date, datetime, time, timedelta
 
-from fastapi import Depends, FastAPI, File, HTTPException, Query, Request, UploadFile, WebSocket, WebSocketDisconnect
+from fastapi import BackgroundTasks, Depends, FastAPI, File, HTTPException, Query, Request, UploadFile, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
@@ -422,7 +422,7 @@ async def ingest_count(body: CountIn, db: Session = Depends(get_db)):
 
 
 @app.post("/api/ingest/face", dependencies=[Depends(pipeline_key)])
-async def ingest_face(body: FaceIn, db: Session = Depends(get_db)):
+async def ingest_face(body: FaceIn, background: BackgroundTasks, db: Session = Depends(get_db)):
     """Compare one face embedding against the watchlist and raise an alert on a match."""
     _touch_camera(db, body.camera_id)
     person_id, sim = index.best_match(db, body.embedding)
@@ -449,6 +449,8 @@ async def ingest_face(body: FaceIn, db: Session = Depends(get_db)):
     db.commit()
     out = alert_out(a)
     await hub.broadcast("alert", out)
+    if push.AVAILABLE:  # phones with the screen off; runs after the response so the pipeline never waits on it
+        background.add_task(push.notify_alert, out)
     return {"matched": True, "person_id": person_id, "similarity": round(sim, 3), "alert": out}
 
 
