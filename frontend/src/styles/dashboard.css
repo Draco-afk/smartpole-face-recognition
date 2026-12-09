@@ -74,7 +74,7 @@
 .pole-mark { display: grid; justify-items: center; }
 .pole-mark span { width: 6px; height: 100%; min-height: 120px; background: var(--ink); }
 .cam { border: 2px solid var(--ink); border-radius: var(--r); padding: 10px 12px; background: var(--paper); overflow: hidden; }
-.cam .feed-box { margin: -10px -12px 10px; width: calc(100% + 24px); border-radius: 0; }
+.cam .feed-box { margin: -10px -12px 10px; width: calc(100% + 24px); border: 0; border-bottom: 2px solid var(--ink); border-radius: 0; }
 .cam-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .cam-head strong { font-family: var(--mono); font-weight: 600; }
 .cam-status { font-size: 12px; font-weight: 700; padding: 0 7px; color: #fff; }

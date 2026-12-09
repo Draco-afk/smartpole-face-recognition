@@ -33,33 +33,6 @@
   --hazard: repeating-linear-gradient(135deg, var(--ink) 0 9px, var(--signal) 9px 18px);
   color-scheme: light;
 
-  /* TEMPORARY aliases so not-yet-restyled sections render on the light theme.
-     Removed in Task 4 together with legacy.css. */
-  --night: var(--concrete);
-  --pole: var(--ink);
-  --deck: var(--paper);
-  --deck-2: var(--field);
-  --deck-3: var(--wash);
-  --rule-soft: #DEDAD1;
-  --text: var(--ink);
-  --muted: var(--ink-2);
-  --in: #8A6A00;
-  --in-soft: var(--signal-tint);
-  --out: var(--info);
-  --out-text: var(--info);
-  --out-soft: var(--info-tint);
-  --red: var(--stop);
-  --red-deep: var(--stop);
-  --red-text: var(--stop-text);
-  --red-soft: var(--stop-tint);
-  --gold: var(--signal);
-  --gold-ink: var(--vip-text);
-  --gold-soft: var(--signal-tint);
-  --focus: var(--info);
-  --display: var(--font);
-  --r-sm: var(--r);
-  --signal-soft: var(--signal-tint);
-  --signal-ink: var(--ink);
 }
 
 @media (prefers-reduced-motion: reduce) {
