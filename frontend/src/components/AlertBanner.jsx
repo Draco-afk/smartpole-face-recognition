@@ -1,29 +1,9 @@
 import { useState } from "react";
 import { api, fmtTime } from "../api";
 import { useLive } from "../live";
+import { chime } from "../chime";
 import { Avatar } from "./ui";
 import AlertDetail, { FaceThumb } from "./AlertDetail";
-
-let audioCtx;
-function chime(category) {
-  try {
-    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
-    const notes = category === "blacklist" ? [880, 660, 880, 660] : [660, 990];
-    notes.forEach((f, i) => {
-      const o = audioCtx.createOscillator();
-      const g = audioCtx.createGain();
-      o.frequency.value = f;
-      o.type = category === "blacklist" ? "square" : "sine";
-      const t = audioCtx.currentTime + i * 0.18;
-      g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(0.12, t + 0.02);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
-      o.connect(g).connect(audioCtx.destination);
-      o.start(t);
-      o.stop(t + 0.17);
-    });
-  } catch { /* audio not allowed yet */ }
-}
 
 /** Live alerts pop in at the top of every page. Blacklist stays until handled; VIP fades after 20 s. */
 export default function AlertBanner() {

@@ -5,6 +5,8 @@ import { connectLive } from "../live";
 import { useDashboard } from "../dashboardState";
 import { usePendingCount } from "../usePendingCount";
 import { ICON } from "../components/icons";
+import { unlockAudio } from "../chime";
+import Takeover from "./Takeover";
 
 const TABS = [
   { to: "/m/alerts", label: "แจ้งเตือน", icon: "alert", badge: true },
@@ -27,6 +29,11 @@ export default function MobileLayout() {
   const pending = usePendingCount();
   const { pathname } = useLocation();
   useEffect(() => { connectLive(); }, []);
+  // phones keep sound muted until a touch; every tap resumes it (iOS suspends it again in the background)
+  useEffect(() => {
+    window.addEventListener("pointerdown", unlockAudio);
+    return () => window.removeEventListener("pointerdown", unlockAudio);
+  }, []);
 
   // the overview opens with the big board, which already says the same three numbers
   const showStrip = pathname !== "/m/overview";
@@ -34,6 +41,7 @@ export default function MobileLayout() {
 
   return (
     <div className="m-shell">
+      <Takeover />
       {showStrip && (
         <header className="m-strip led" aria-label="จำนวนคนวันนี้">
           <StripCell kind="in" label="เข้า" value={d?.in} />

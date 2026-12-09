@@ -12,11 +12,11 @@ import Reports from "./pages/Reports";
 import Persons from "./pages/Persons";
 import Cameras from "./pages/Cameras";
 import Users from "./pages/Users";
-import { Empty } from "./components/ui";
 import MobileLayout from "./mobile/MobileLayout";
 import MOverview from "./mobile/MOverview";
 import MAlerts from "./mobile/MAlerts";
 import MAlertDetail from "./mobile/MAlertDetail";
+import MMe from "./mobile/MMe";
 import { homeFor, mobileHome } from "./mobile/route";
 
 const AuthCtx = createContext(null);
@@ -34,9 +34,6 @@ function MobileIndex() {
   return <Navigate to={mobileHome(user.role)} replace />;
 }
 
-// TEMPORARY until Task 9 adds the "me" page; never shipped in dist.
-const Later = () => <Empty title="หน้านี้กำลังพัฒนา" />;
-
 export default function App() {
   const [user, setUser] = useState(session.user);
   const login = (token, u) => { session.save(token, u); setUser(u); };
@@ -51,7 +48,7 @@ export default function App() {
           <Route path="alerts" element={<MAlerts />} />
           <Route path="alerts/:id" element={<MAlertDetail />} />
           <Route path="overview" element={<MOverview />} />
-          <Route path="me" element={<Later />} />
+          <Route path="me" element={<MMe />} />
         </Route>
         <Route element={<RequireRole><Layout /></RequireRole>}>
           <Route index element={<Dashboard />} />
