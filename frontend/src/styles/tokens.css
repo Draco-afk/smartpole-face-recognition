@@ -1,0 +1,68 @@
+/* Smart Pole — "ป้ายเมือง" (civic signage).
+   Concrete, road-sign yellow and ink; counters look like the LED board on the pole.
+   Every text/background pair below is at least 4.5:1 (checked in Task 5). */
+:root {
+  --concrete: #ECEAE4;   /* page */
+  --paper: #F7F6F2;      /* panels, tables */
+  --field: #FFFFFF;      /* inputs */
+  --ink: #111111;        /* text, heavy rules, sidebar, LED board */
+  --ink-2: #55524B;      /* secondary text */
+  --ink-3: #6E6A61;      /* placeholders (on white/paper only) */
+  --rule: #CFCBC1;       /* hairlines in lists and tables */
+  --rule-strong: #8C887E;/* input borders (3:1 against white) */
+  --wash: #E3E0D8;       /* hover rows, quiet fills */
+  --signal: #FFD200;     /* road-sign yellow: fill or text-on-ink only */
+  --signal-tint: #FFF1A8;
+  --stop: #C8261F;       /* Blacklist, errors, offline */
+  --stop-tint: #F8DEDC;
+  --stop-text: #9E1E18;  /* stop text on stop-tint */
+  --info: #0B5BB5;       /* road-sign blue: exits, links */
+  --info-tint: #DCE8F6;
+  --go: #1B6E37;         /* online / normal */
+  --vip-text: #7A5C00;   /* VIP as text on light surfaces */
+  --on-ink: #ECEAE4;     /* text on ink */
+  --on-ink-2: #B5B1A8;   /* quieter text on ink */
+  --led-in: #FFD200;
+  --led-out: #7FB2FF;
+  --led-inside: #ECEAE4;
+
+  --font: "Anuphan", "Leelawadee UI", "Tahoma", system-ui, sans-serif;
+  --led: "Doto", "IBM Plex Mono", monospace;
+  --mono: "IBM Plex Mono", "Consolas", monospace;
+  --r: 2px;
+  --hazard: repeating-linear-gradient(135deg, var(--ink) 0 9px, var(--signal) 9px 18px);
+  color-scheme: light;
+
+  /* TEMPORARY aliases so not-yet-restyled sections render on the light theme.
+     Removed in Task 4 together with legacy.css. */
+  --night: var(--concrete);
+  --pole: var(--ink);
+  --deck: var(--paper);
+  --deck-2: var(--field);
+  --deck-3: var(--wash);
+  --rule-soft: #DEDAD1;
+  --text: var(--ink);
+  --muted: var(--ink-2);
+  --in: #8A6A00;
+  --in-soft: var(--signal-tint);
+  --out: var(--info);
+  --out-text: var(--info);
+  --out-soft: var(--info-tint);
+  --red: var(--stop);
+  --red-deep: var(--stop);
+  --red-text: var(--stop-text);
+  --red-soft: var(--stop-tint);
+  --gold: var(--signal);
+  --gold-ink: var(--vip-text);
+  --gold-soft: var(--signal-tint);
+  --focus: var(--info);
+  --display: var(--font);
+  --r-sm: var(--r);
+  --signal-soft: var(--signal-tint);
+  --signal-ink: var(--ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .gate-scan { display: none; }
+}

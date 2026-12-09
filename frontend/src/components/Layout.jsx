@@ -49,15 +49,18 @@ export default function Layout() {
     <div className="shell">
       <aside className={`side ${open ? "side-open" : ""}`}>
         <div className="brand">
-          <svg width="28" height="40" viewBox="0 0 28 40" aria-hidden="true">
-            <rect x="12" y="8" width="4" height="32" rx="1" fill="currentColor" />
-            <rect x="4" y="12" width="20" height="5" rx="2" fill="currentColor" />
-            <circle cx="14" cy="6" r="5" className="brand-lamp" />
-          </svg>
-          <div>
+          <div className="brand-plate">
+            {/* pictogram: the pole with its three cameras */}
+            <svg width="26" height="30" viewBox="0 0 26 30" aria-hidden="true" fill="currentColor">
+              <rect x="11.5" y="4" width="3" height="26" />
+              <rect x="1" y="4" width="24" height="3" />
+              <rect x="1" y="7" width="5" height="4" />
+              <rect x="10.5" y="7" width="5" height="4" />
+              <rect x="20" y="7" width="5" height="4" />
+            </svg>
             <strong>Smart Pole</strong>
-            <span>ระบบเฝ้าระวังทางเข้า-ออก</span>
           </div>
+          <span>ระบบเฝ้าระวังทางเข้า-ออก</span>
         </div>
 
         <nav className="nav" aria-label="เมนูหลัก">
@@ -71,6 +74,10 @@ export default function Layout() {
         </nav>
 
         <div className="side-foot">
+          <NavLink to="/m" className="side-link">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2.5h10v19H7z M10.5 18.5h3" /></svg>
+            เปิดแบบมือถือ
+          </NavLink>
           <p className={`live live-${live}`}><span className="live-dot" />{LIVE_TEXT[live]}</p>
           <div className="me">
             <strong>{user.full_name}</strong>
