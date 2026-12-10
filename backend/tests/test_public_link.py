@@ -40,15 +40,23 @@ def test_laptop_sees_all_demo_logins(client):
     assert [x["username"] for x in body["demo_logins"]] == ["admin", "executive", "security"]
 
 
-def test_tunnel_hides_admin_on_login_page(client):
+def test_tunnel_login_page_shows_only_the_view_only_account(client):
+    # executives can change the watchlist through the link, so their password is not printed there (user, 10 Dec)
     body = client.get("/api/public-config", headers=TUNNEL).json()
     assert body["demo_mode"] is True
-    assert [x["username"] for x in body["demo_logins"]] == ["executive", "security"]
+    assert [x["username"] for x in body["demo_logins"]] == ["security"]
+    assert config.SEED_PASSWORDS["executive"] not in [x["password"] for x in body["demo_logins"]]
+
+
+def test_executive_can_still_sign_in_through_the_link(client, seeded):
+    # only the hint is hidden: the presenter types the executive password themself
+    r = client.post("/api/auth/login", json={"username": "executive", "password": "pw"}, headers=TUNNEL)
+    assert r.status_code == 200
 
 
 def test_other_machine_on_wifi_counts_as_public():
     lan = TestClient(app, client=("192.168.1.50", 50000))
-    assert [x["username"] for x in lan.get("/api/public-config").json()["demo_logins"]] == ["executive", "security"]
+    assert [x["username"] for x in lan.get("/api/public-config").json()["demo_logins"]] == ["security"]
 
 
 # ---------------------------------------------------------------- admin stays on the laptop

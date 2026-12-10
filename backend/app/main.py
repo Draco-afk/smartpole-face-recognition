@@ -74,8 +74,14 @@ DEMO_OFF = [Depends(not_demo_mode)]
 # ---------------------------------------------------------------- public
 @app.get("/api/public-config")
 def public_config():
-    """What the login page may show before anyone signs in. The demo hides the admin account."""
-    roles = ("executive", "security") if restricted() else ("admin", "executive", "security")
+    """What the login page may show before anyone signs in. The demo hides the admin account; the public link
+    also hides the executive one, because executives can change the watchlist there (user's choice, 10 Dec)."""
+    if exposure.public():
+        roles = ("security",)
+    elif config.DEMO_MODE:
+        roles = ("executive", "security")
+    else:
+        roles = ("admin", "executive", "security")
     return {
         "demo_mode": restricted(),
         "demo_logins": [{"role": r, "username": r, "password": config.SEED_PASSWORDS[r]} for r in roles],
