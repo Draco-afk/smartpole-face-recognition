@@ -24,6 +24,9 @@ RUN pip install -r backend/requirements.txt
 COPY --chown=1000 backend/ backend/
 COPY --chown=1000 --from=web /web/dist frontend/dist
 COPY --chown=1000 deploy/render/start.sh start.sh
+# backend/ itself was made by root (the requirements COPY above) and COPY --chown never re-owns a folder that
+# already exists, so user 1000 could not create smartpole.db or media/ there: seed.py failed and so did the deploy
+RUN chown 1000:1000 backend
 USER 1000
 # Render sends traffic to $PORT (10000 unless changed); start.sh listens there
 EXPOSE 10000
