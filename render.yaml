@@ -1,0 +1,38 @@
+# Render Blueprint: the Smart Pole demo website (free plan, simulated data only).
+# Render > New > Blueprint > this repository. Steps in deploy/render/README-th.md.
+services:
+  - type: web
+    name: smartpole
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: ui-redesign
+    dockerfilePath: ./deploy/render/Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/public-config
+    autoDeploy: true
+    envVars:
+      - key: DEMO_MODE
+        value: "1"
+      - key: TZ
+        value: Asia/Bangkok
+      # Render makes these once and keeps them, so logins survive restarts
+      - key: JWT_SECRET
+        generateValue: true
+      - key: PIPELINE_API_KEY
+        generateValue: true
+      # contact address push services may use; any https page of the project
+      - key: VAPID_SUBJECT
+        value: https://github.com/Draco-afk/smartpole-face-recognition
+      # sync: false = Render asks for the value when the Blueprint is created; copy each from
+      # deploy/hf/secrets.local.env on the laptop. Never commit the values.
+      - key: VAPID_PUBLIC_KEY
+        sync: false
+      - key: VAPID_PRIVATE_KEY
+        sync: false
+      - key: SEED_ADMIN_PASSWORD
+        sync: false
+      - key: SEED_EXEC_PASSWORD
+        sync: false
+      - key: SEED_SECURITY_PASSWORD
+        sync: false

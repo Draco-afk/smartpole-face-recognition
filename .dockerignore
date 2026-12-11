@@ -1,0 +1,15 @@
+# Nothing private goes into a server image: no database, face photos, AI models, keys or local builds.
+**/__pycache__
+backend/.venv
+backend/smartpole.db
+backend/media
+backend/models
+backend/vapid.json
+backend/jwt_secret.txt
+frontend/node_modules
+frontend/dist
+deploy/hf/out
+deploy/hf/secrets.local.env
+docs
+.archify
+*.bat
