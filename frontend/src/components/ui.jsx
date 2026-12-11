@@ -4,7 +4,8 @@ import { CATEGORY_LABEL, withToken } from "../api";
 export function Avatar({ name, url, category, size = 44 }) {
   const initials = (name || "?").replace(/^(นาย|นาง|นางสาว)/, "").trim().slice(0, 2);
   const style = { width: size, height: size, fontSize: size * 0.36 };
-  if (url) return <img className={`avatar avatar-${category || "none"}`} src={withToken(url)} alt={name} style={style} />;
+  // wrapped so the detection corners (a ::after overlay) can sit on top of the photo
+  if (url) return <span className={`avatar avatar-${category || "none"}`} style={style}><img src={withToken(url)} alt={name} /></span>;
   return <span className={`avatar avatar-${category || "none"}`} style={style} aria-hidden="true">{initials}</span>;
 }
 

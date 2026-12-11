@@ -106,6 +106,8 @@ export default function FaceScanner({ onDone, onCancel }) {
           </defs>
           <rect width="400" height="300" className="scan-dim" mask="url(#scan-hole)" />
           <ellipse cx="200" cy="146" rx="78" ry="104" className="scan-oval" />
+          {/* the detector's corners appear once the frame passes every check */}
+          <path d="M100 66V26h40M260 26h40v40M300 226v40h-40M140 266h-40v-40" className="scan-corners" />
         </svg>
         {error && <div className="scan-error" role="alert">{error}</div>}
       </div>

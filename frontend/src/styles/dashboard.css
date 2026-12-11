@@ -1,90 +1,92 @@
-/* Dashboard: the LED board, alert plates, hourly chart and the cameras on the pole. */
+/* Dashboard: the counter monitor, alert plates, hourly chart and the cameras on the pole. */
 .gate { display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: 12px; }
 
-/* the LED board */
+/* the counter monitor */
 .gate-field {
   display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: auto auto;
   padding: 20px 0 16px;
 }
 .tally { display: grid; align-content: start; gap: 6px; padding: 0 24px; min-width: 0; container-type: inline-size; }
-.tally + .tally, .gate-rule + .tally { border-left: 1px solid #34322D; }
+.tally + .tally, .gate-rule + .tally { border-left: 1px solid var(--mon-line); }
 .tally-in { grid-column: 1; grid-row: 1; }
-.tally-inside { grid-column: 2; grid-row: 1; border-left: 1px solid #34322D; }
+.tally-inside { grid-column: 2; grid-row: 1; border-left: 1px solid var(--mon-line); }
 .tally-out { grid-column: 3; grid-row: 1; }
-.tally-label { font-size: 14px; font-weight: 600; color: var(--led-color); display: flex; gap: 8px; align-items: baseline; }
-.tally-in .tally-label { --led-color: var(--led-in); }
-.tally-out .tally-label { --led-color: var(--led-out); }
-.tally-inside .tally-label { --led-color: var(--led-inside); }
+.tally-label { font-size: 14px; font-weight: 600; color: var(--num-color); display: flex; gap: 8px; align-items: baseline; }
+.tally-in .tally-label { --num-color: var(--scan); }
+.tally-out .tally-label { --num-color: var(--amber); }
+.tally-inside .tally-label { --num-color: var(--on-mon); }
 .tally-in .tally-label::before { content: "↑"; font-weight: 700; }
 .tally-out .tally-label::before { content: "↓"; font-weight: 700; }
 .tally-inside .tally-label::before { content: "●"; font-size: 11px; }
-/* sized by its own column: 25% of the width fits six LED characters ("10,000" is 3.66 em plus 1px spacing per glyph) */
-.tally-num { font-size: min(76px, 25cqi); white-space: nowrap; transition: color .5s ease; }
+/* sized by its own column: Chakra Petch "88,888" is 3.44 em wide, so 28% of the column fits six characters */
+.tally-num { font-size: min(80px, 28cqi); white-space: nowrap; transition: color .5s ease; }
 .tally-flash { color: #fff !important; }
-.tally-sub { font-size: 12.5px; color: var(--on-ink-2); }
+.tally-sub { font-size: 12.5px; color: var(--on-mon-2); }
 
-/* the virtual counting line, painted across the board like a road marking */
-.gate-rule { grid-column: 1 / -1; grid-row: 2; position: relative; margin: 18px 24px 0; border-top: 3px dashed var(--signal); }
-.gate-rule-label { position: absolute; right: 0; top: -12px; padding: 0 8px; background: var(--ink); font-size: 12px; font-weight: 600; line-height: 20px; color: var(--signal); }
-.gate-scan { position: absolute; top: -5px; left: 0; width: 16px; height: 7px; background: var(--signal); animation: scan 5s linear infinite; }
+/* the virtual counting line, drawn across the monitor like the line in the camera picture */
+.gate-rule { grid-column: 1 / -1; grid-row: 2; position: relative; margin: 18px 24px 0; border-top: 2px dashed var(--scan); }
+.gate-rule-label { position: absolute; right: 0; top: -11px; padding: 0 8px; background: var(--mon); font: 500 12px/20px var(--mono); color: var(--scan); }
+.gate-scan { position: absolute; top: -5px; left: 0; width: 16px; height: 8px; background: var(--scan); animation: scan 5s linear infinite; }
 @keyframes scan { from { left: 0; } to { left: calc(100% - 16px); } }
 
 /* alert plates beside the board */
 .gate-alerts { display: grid; gap: 8px; }
 .ga {
-  display: flex; align-items: center; gap: 12px; padding: 8px 16px; text-decoration: none;
-  border: 2px solid var(--ink); border-radius: var(--r); font-weight: 700; font-size: 15px;
+  display: flex; align-items: center; gap: 12px; padding: 8px 16px; text-decoration: none; position: relative; overflow: hidden;
+  border: 1px solid var(--rule); border-radius: var(--r); font-weight: 600; font-size: 15px;
 }
-.ga span { font-size: 30px; font-weight: 700; min-width: 34px; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.ga span { font-family: var(--head); font-size: 30px; font-weight: 700; min-width: 34px; font-variant-numeric: tabular-nums; line-height: 1.1; }
 .ga-blacklist { background: var(--stop); border-color: var(--stop); color: #fff; }
-.ga-vip { background: var(--signal); color: var(--ink); }
-.ga-pending { background: var(--paper); color: var(--ink); position: relative; }
+.ga-vip { background: var(--amber); border-color: var(--amber); color: var(--mon); }
+.ga-vip::after { content: "★"; margin-left: auto; font-size: 18px; }
+.ga-pending { background: var(--sheet); color: var(--ink); }
 .ga-hot { padding-top: 16px; }
 .ga-hot::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 8px; background: var(--hazard); }
-.ga:hover { outline: 3px solid var(--ink); outline-offset: 1px; }
+.ga:hover { outline: 3px solid var(--scan); outline-offset: 1px; }
 
 .dash-grid { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(300px, 1fr); gap: 20px; align-items: start; }
 .panel-feed { max-height: 452px; display: flex; flex-direction: column; }
 .feed { overflow: auto; display: grid; gap: 8px; margin-right: -8px; padding-right: 8px; }
 
-/* ---------- charts ---------- */
+/* ---------- charts: the same colours as the counters, with a dark edge so bars pass 3:1 on white ---------- */
 .chart-wrap { width: 100%; }
-.chart { width: 100%; height: auto; display: block; }
+/* visible overflow: five-digit axis labels sit a little left of the drawing and would be cut off */
+.chart { width: 100%; height: auto; display: block; overflow: visible; }
 .chart text { font-family: var(--mono); font-size: 13px; fill: var(--ink-2); }
 .grid line { stroke: var(--rule); }
-.bar-in { fill: var(--signal); stroke: var(--ink); stroke-width: 1; }
-.bar-out { fill: var(--info); }
+.bar-in { fill: var(--scan); stroke: var(--scan-ink); stroke-width: 1.5; }
+.bar-out { fill: var(--amber); stroke: var(--amber-ink); stroke-width: 1.5; }
 .gate-line { stroke: var(--ink); stroke-width: 2.5; }
 .axis-line { stroke: var(--ink); }
-.now-col { fill: rgba(17, 17, 17, .06); }
+.now-col { fill: var(--scan-tint); }
 .chart-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13.5px; color: var(--ink-2); margin-top: 8px; align-items: center; }
 .chart-legend span { display: inline-flex; align-items: center; gap: 6px; }
 .chart-hover { margin-left: auto; color: var(--ink); font-family: var(--mono); font-size: 13px; }
-.sw { width: 12px; height: 12px; display: inline-block; border: 1px solid var(--ink); }
-.sw-in { background: var(--signal); }
-.sw-out { background: var(--info); border-color: var(--info); }
+.sw { width: 12px; height: 12px; display: inline-block; border: 1.5px solid; border-radius: 2px; }
+.sw-in { background: var(--scan); border-color: var(--scan-ink); }
+.sw-out { background: var(--amber); border-color: var(--amber-ink); }
 
 /* ---------- cameras on the pole ---------- */
 .pole-strip { display: grid; grid-template-columns: 1fr 22px 1fr; gap: 14px; }
-.lane-title { display: inline-block; font-weight: 700; font-size: 14px; padding: 1px 10px; margin-bottom: 10px; }
-.lane-in { background: var(--signal); color: var(--ink); }
+.lane-title { display: inline-block; font-weight: 700; font-size: 14px; padding: 1px 10px; margin-bottom: 10px; border-radius: 2px; }
+.lane-in { background: var(--scan-tint); color: var(--scan-ink); }
 .lane-in::before { content: "↑ "; }
-.lane-out { background: var(--info); color: #fff; }
+.lane-out { background: var(--amber-tint); color: var(--amber-ink); }
 .lane-out::before { content: "↓ "; }
 .lane-cams { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .pole-mark { display: grid; justify-items: center; }
-.pole-mark span { width: 6px; height: 100%; min-height: 120px; background: var(--ink); }
-.cam { border: 2px solid var(--ink); border-radius: var(--r); padding: 10px 12px; background: var(--paper); overflow: hidden; }
-.cam .feed-box { margin: -10px -12px 10px; width: calc(100% + 24px); border: 0; border-bottom: 2px solid var(--ink); border-radius: 0; }
+.pole-mark span { width: 6px; height: 100%; min-height: 120px; background: var(--mon); }
+.cam { border: 1px solid var(--rule); border-radius: var(--r); padding: 10px 12px; background: var(--sheet); overflow: hidden; }
+.cam .feed-box { margin: -10px -12px 10px; width: calc(100% + 24px); border: 0; border-radius: 0; }
 .cam-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .cam-head strong { font-family: var(--mono); font-weight: 600; }
-.cam-status { font-size: 12px; font-weight: 700; padding: 0 7px; color: #fff; }
+.cam-status { font-size: 12px; font-weight: 700; padding: 0 7px; color: #fff; border-radius: 2px; }
 .cam-online .cam-status { background: var(--go); }
 .cam-offline .cam-status { background: var(--stop); }
 .cam-offline { border-color: var(--stop); }
 .cam-loc { font-size: 13px; color: var(--ink-2); }
 .cam-count { margin-top: 6px; color: var(--ink-2); font-size: 14px; }
-.cam-count span { font-size: 26px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; margin-right: 3px; }
+.cam-count span { font-family: var(--head); font-size: 26px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; margin-right: 3px; }
 .cam-seen { font-size: 12.5px; color: var(--ink-2); }
 
 @media (max-width: 1100px) {
@@ -107,6 +109,7 @@
   .tally-sub { font-size: 11px; }
   .gate-rule-label { display: none; }
   .ga { padding: 8px 10px; flex-direction: column; align-items: flex-start; gap: 0; font-size: 13px; }
+  .ga-vip::after { position: absolute; top: 6px; right: 8px; font-size: 14px; }
   .ga span { font-size: 24px; }
   .lane-cams { grid-template-columns: 1fr; }
   .chart-hover { margin-left: 0; width: 100%; }

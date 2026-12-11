@@ -18,6 +18,17 @@ const NAV = [
   { to: "/users", label: "ผู้ใช้งาน", icon: "users", roles: ["admin"] },
 ];
 
+/** The mark: a camera lens inside the four corners a face detector draws. Same drawing as the favicon and app icon. */
+export function BrandMark({ size = 30 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 30 30" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4">
+      <path d="M2 9V2h7M21 2h7v7M28 21v7h-7M9 28H2v-7" strokeLinecap="square" />
+      <circle cx="15" cy="15" r="7.2" />
+      <circle cx="15" cy="15" r="2.8" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
 const LIVE_TEXT = { online: "เชื่อมต่อแบบเรียลไทม์", connecting: "กำลังเชื่อมต่อ…", offline: "ขาดการเชื่อมต่อ" };
 
 export default function Layout() {
@@ -35,14 +46,8 @@ export default function Layout() {
       <aside className={`side ${open ? "side-open" : ""}`}>
         <div className="brand">
           <div className="brand-plate">
-            {/* pictogram: the pole with its three cameras */}
-            <svg width="26" height="30" viewBox="0 0 26 30" aria-hidden="true" fill="currentColor">
-              <rect x="11.5" y="4" width="3" height="26" />
-              <rect x="1" y="4" width="24" height="3" />
-              <rect x="1" y="7" width="5" height="4" />
-              <rect x="10.5" y="7" width="5" height="4" />
-              <rect x="20" y="7" width="5" height="4" />
-            </svg>
+            <BrandMark />
+
             <strong>Smart Pole</strong>
           </div>
           <span>ระบบเฝ้าระวังทางเข้า-ออก</span>
@@ -74,7 +79,7 @@ export default function Layout() {
 
       <div className="topbar">
         <button className="icon-btn" onClick={() => setOpen((o) => !o)} aria-label="เปิดเมนู" aria-expanded={open}>☰</button>
-        <strong>Smart Pole</strong>
+        <span className="brand-plate"><BrandMark size={22} /><strong>Smart Pole</strong></span>
         {pending > 0 && <NavLink to="/alerts" className="nav-badge">{pending}</NavLink>}
       </div>
       {open && <div className="scrim" onClick={() => setOpen(false)} />}
