@@ -1,13 +1,13 @@
 """Stand-in for the AI pipeline on the smart pole.
 
 It sends exactly what the real pipeline sends (same endpoints, same X-API-Key):
-  - annotated video frames for each of the 4 cameras  -> live view in the web app
+  - annotated video frames for each of the 2 cameras  -> live view in the web app
   - a count event each time a tracked person crosses the virtual line
   - a face embedding + face crop + full frame for each person approaching the camera;
     the server matches the embedding against the watchlist and raises alerts
 
 Run while the server is up:
-  python simulator.py                 4 drawn camera scenes
+  python simulator.py                 2 drawn camera scenes
   python simulator.py --webcam        CAM 1 uses your webcam with real face detection (OpenCV)
   python simulator.py --webcam --webcam-as 4
                                       faces seen by the webcam are treated as watchlist person 4
@@ -26,7 +26,7 @@ from app.faces import FaceModelMissing, face_boxes, load_detector
 from app.fakevec import noisy, person_vector, random_face
 from demo.scene import H, LINE_Y, W, Look, Walker, render_frame, render_portrait, to_jpeg
 
-CAMERAS = [(1, "CAM 1", "in"), (2, "CAM 2", "in"), (3, "CAM 3", "out")]
+CAMERAS = [(1, "CAM 1", "in"), (2, "CAM 2", "out")]  # one camera per direction
 b64 = lambda data: base64.b64encode(data).decode()
 
 

@@ -10,7 +10,7 @@ const dash = (over = {}) => ({
   hourly: [{ hour: 8, in: 1, out: 0 }, { hour: 9, in: 5, out: 2 }],
   cameras: [
     { camera_id: 1, direction: "in", count: 7, status: "offline" },
-    { camera_id: 3, direction: "out", count: 4, status: "online" },
+    { camera_id: 2, direction: "out", count: 4, status: "online" },
   ],
   alerts: { blacklist: 2, vip: 1, pending: 3 },
   latest_alerts: [alert(5), alert(4, "vip"), alert(3, "blacklist", true)],

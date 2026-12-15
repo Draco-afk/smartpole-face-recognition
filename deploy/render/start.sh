@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Render entry point: fresh simulated data on every start, the simulator as the 3 cameras, then the web server.
+# Render entry point: fresh simulated data on every start, the simulator as the 2 cameras, then the web server.
 # Render's free plan wipes the disk whenever the service sleeps or restarts, so every start seeds again.
 set -e
 

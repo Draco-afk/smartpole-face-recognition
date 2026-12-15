@@ -45,16 +45,15 @@ def db():
 
 @pytest.fixture
 def seeded():
-    """Fresh tables with 3 users, 3 cameras, one Blacklist person (face = person_vector(1)) and one VIP (person_vector(2))."""
+    """Fresh tables with 3 users, 2 cameras, one Blacklist person (face = person_vector(1)) and one VIP (person_vector(2))."""
     Base.metadata.drop_all(engine)
     Base.metadata.create_all(engine)
     with SessionLocal() as s:
         for name, role in (("admin", "admin"), ("executive", "executive"), ("security", "security")):
             s.add(User(username=name, full_name=f"{name} test", role=role, password_hash=hash_password("pw")))
         s.add_all([
-            Camera(camera_name="CAM 1", location="gate left", direction="in"),
-            Camera(camera_name="CAM 2", location="gate right", direction="in"),
-            Camera(camera_name="CAM 3", location="gate out", direction="out"),
+            Camera(camera_name="CAM 1", location="gate in", direction="in"),
+            Camera(camera_name="CAM 2", location="gate out", direction="out"),
         ])
         black = Person(full_name="Blacklist One", category="blacklist", note="")
         black.embeddings.append(FaceEmbedding(vector=json.dumps(normalize(person_vector(1)))))

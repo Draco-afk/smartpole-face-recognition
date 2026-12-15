@@ -1,4 +1,4 @@
-"""Create demo data: users, 4 cameras, watchlist persons and 14 days of history.
+"""Create demo data: users, 2 cameras (1 in, 1 out), watchlist persons and 14 days of history.
 Run:  python seed.py          (asks before wiping an existing database)
       python seed.py --force"""
 import json
@@ -38,9 +38,8 @@ users = [
 db.add_all(users)
 
 cams = [
-    Camera(camera_name="CAM 1", location="ประตูหลัก ช่องทางเข้า (ซ้าย)", direction="in", rtsp_url="rtsp://192.168.1.101:554/stream1"),
-    Camera(camera_name="CAM 2", location="ประตูหลัก ช่องทางเข้า (ขวา)", direction="in", rtsp_url="rtsp://192.168.1.102:554/stream1"),
-    Camera(camera_name="CAM 3", location="ประตูหลัก ช่องทางออก", direction="out", rtsp_url="rtsp://192.168.1.103:554/stream1"),
+    Camera(camera_name="CAM 1", location="ประตูหลัก ช่องทางเข้า", direction="in", rtsp_url="rtsp://192.168.1.101:554/stream1"),
+    Camera(camera_name="CAM 2", location="ประตูหลัก ช่องทางออก", direction="out", rtsp_url="rtsp://192.168.1.102:554/stream1"),
 ]
 db.add_all(cams)
 db.flush()
@@ -95,7 +94,7 @@ for back in range(13, -1, -1):
                 continue
             track += 1
             direction = "in" if rng.random() < p_in else "out"
-            cam = rng.choice(cams[:2] if direction == "in" else cams[2:3])
+            cam = cams[0] if direction == "in" else cams[1]  # one camera per direction
             db.add(PeopleCount(camera_id=cam.camera_id, direction=direction, track_id=f"T{track}", counted_at=t))
     for _ in range(rng.choice([0, 1, 1, 2, 2, 3])):
         t = datetime(d.year, d.month, d.day, rng.randint(7, 18), rng.randrange(60), rng.randrange(60))

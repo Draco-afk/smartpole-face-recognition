@@ -56,13 +56,13 @@ export default function Dashboard() {
       <section className="gate" aria-label="สรุปจำนวนคน">
         {/* The pole's LED board: in / inside / out, over the dashed virtual line the AI counts on. */}
         <div className="gate-field led">
-          <Tally label="เข้า" value={data.in} kind="in" sub="ผ่านกล้อง 1 และ 2" />
+          <Tally label="เข้า" value={data.in} kind="in" sub="ผ่านกล้อง 1" />
           <div className="gate-rule" aria-hidden="true">
             {isToday && <span className="gate-scan" />}
             <span className="gate-rule-label">เส้นนับเสมือน</span>
           </div>
           <Tally label={isToday ? "อยู่ในพื้นที่ตอนนี้" : "คงค้างในพื้นที่ ณ สิ้นวัน"} value={data.inside} kind="inside" sub="คำนวณจาก เข้า − ออก" />
-          <Tally label="ออก" value={data.out} kind="out" sub="ผ่านกล้อง 3" />
+          <Tally label="ออก" value={data.out} kind="out" sub="ผ่านกล้อง 2" />
         </div>
         <div className="gate-alerts">
           <Link to="/history?category=blacklist" className="ga ga-blacklist"><span>{data.alerts.blacklist}</span>Blacklist</Link>

@@ -46,10 +46,10 @@ export default function Login() {
           <path d="M346 214l8-12 8 12z" className="lp-arrow" />
           <text x="18" y="26" className="lp-osd"><tspan className="lp-rec">●</tspan> REC  CAM 01</text>
           <text x="382" y="26" className="lp-osd" textAnchor="end">14:03:22</text>
-          <text x="18" y="284" className="lp-osd lp-osd-dim">AI · FACE DETECT · 3 CAM</text>
+          <text x="18" y="284" className="lp-osd lp-osd-dim">AI · FACE DETECT · 2 CAM</text>
         </svg>
         <div className="login-caption">
-          <p>กล้อง 3 ตัวบนเสาอัจฉริยะ</p>
+          <p>กล้อง 2 ตัวบนเสาอัจฉริยะ (ขาเข้า 1 ขาออก 1)</p>
           <p>นับคนเข้า-ออก และแจ้งเตือนบุคคลเฝ้าระวังทันทีที่ตรวจพบ</p>
         </div>
       </section>

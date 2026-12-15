@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Space entry point: fresh simulated data on every start, the simulator as the 3 cameras, then the web server.
+# Space entry point: fresh simulated data on every start, the simulator as the 2 cameras, then the web server.
 set -e
 
 date   # must end in +07: otherwise every time on the site is 7 hours off

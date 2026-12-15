@@ -66,7 +66,7 @@ export default function Cameras() {
             </tbody>
           </table>
         </div>
-      ) : <Empty title="ยังไม่มีกล้อง">เพิ่มกล้องทั้ง 3 ตัวพร้อม RTSP URL เพื่อเริ่มใช้งาน</Empty>)}
+      ) : <Empty title="ยังไม่มีกล้อง">เพิ่มกล้องทั้ง 2 ตัว (ขาเข้า 1 ขาออก 1) พร้อม RTSP URL เพื่อเริ่มใช้งาน</Empty>)}
       {editing && <CameraForm cam={editing === "new" ? null : editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); load(); }} />}
     </div>
   );
